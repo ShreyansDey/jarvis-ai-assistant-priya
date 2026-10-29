@@ -43,7 +43,7 @@ def speak(text: str):
     if not text or not text.strip():
         return
 
-    print(f"Priya: {text}")
+    print(f"Priya: {text}", flush=True)
 
     with _speech_lock:
         temp_dir = tempfile.gettempdir()
@@ -56,7 +56,10 @@ def speak(text: str):
 
             # 2. Play via pygame mixer
             if not pygame.mixer.get_init():
-                pygame.mixer.init()
+                try:
+                    pygame.mixer.init(frequency=24000)
+                except Exception:
+                    pygame.mixer.init()
 
             pygame.mixer.music.load(temp_mp3)
             pygame.mixer.music.play()
@@ -72,27 +75,25 @@ def speak(text: str):
             return
 
         except Exception as e:
-            print(f"Neural voice error: {e}")
+            print(f"Neural voice notice: {e}")
+            # Fallback to local voice only if internet connection is down or edge-tts fails
+            try:
+                import pyttsx3
+                fb = pyttsx3.init()
+                voices = fb.getProperty("voices")
+                for v in voices:
+                    v_lower = v.name.lower()
+                    if "zira" in v_lower or "female" in v_lower or "eva" in v_lower or "hazel" in v_lower:
+                        fb.setProperty("voice", v.id)
+                        break
+                fb.setProperty("rate", 175)
+                fb.say(text)
+                fb.runAndWait()
+            except Exception:
+                pass
 
         finally:
             _notify_speech(False, "")
-
-        # Fallback to local voice only if internet connection is down or edge-tts fails
-        try:
-            import pyttsx3
-            fb = pyttsx3.init()
-            # Ensure female voice (e.g. Microsoft Zira), NEVER male David
-            voices = fb.getProperty("voices")
-            for v in voices:
-                v_lower = v.name.lower()
-                if "zira" in v_lower or "female" in v_lower or "eva" in v_lower or "hazel" in v_lower:
-                    fb.setProperty("voice", v.id)
-                    break
-            fb.setProperty("rate", 175)
-            fb.say(text)
-            fb.runAndWait()
-        except Exception:
-            pass
 
 
 def get_microphone() -> sr.Microphone:

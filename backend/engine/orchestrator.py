@@ -49,7 +49,7 @@ def start_priya():
     while True:
         with get_microphone() as source:
             if not is_awake:
-                print("\nListening for wake word.....")
+                print("\nListening for wake word.....", flush=True)
                 _notify("idle", "Standing by. Say 'Hey Priya' to speak.")
                 r.pause_threshold = 1
                 try:
@@ -57,14 +57,14 @@ def start_priya():
                 except Exception:
                     continue
             else:
-                print("\nListening for your command (follow-up mode).....")
+                print("\nListening for your command (follow-up mode).....", flush=True)
                 _notify("listening", "Listening to your voice...")
                 r.pause_threshold = 0.8
                 try:
                     # Give 7 seconds of silence for follow-up before returning to standby
                     audio = r.listen(source, timeout=7, phrase_time_limit=12)
                 except sr.WaitTimeoutError:
-                    print("\n[Follow-up timeout] Returning to standby.")
+                    print("\n[Follow-up timeout] Returning to standby.", flush=True)
                     is_awake = False
                     _notify("idle", "Standing by. Say 'Hey Priya' to speak.")
                     continue
@@ -76,7 +76,7 @@ def start_priya():
             try:
                 _notify("thinking", "Processing speech...")
                 text = r.recognize_google(audio).lower()
-                print(f"Heard: {text}")
+                print(f"Heard: {text}", flush=True)
                 _notify("thinking", f'Heard: "{text}"', {"heard": text})
 
                 # 1. Standby / Sleep commands from user

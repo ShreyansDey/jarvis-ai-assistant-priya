@@ -73,15 +73,11 @@ async def metrics_worker():
 
 server_loop = None
 
-@asynccontextmanager
-async def lifespan(app: FastAPI):
+def broadcast_state(mode: str, caption: str = "", metadata: dict = None):
+    """Thread-safe state broadcaster called from foreground voice engine or commands."""
     global server_loop
-    server_loop = asyncio.get_running_loop()
-    worker_task = asyncio.create_task(metrics_worker())
-
-    # Wire voice & speech callbacks to frontend WebSocket
-    def on_voice_state(mode, caption, metadata=None):
-        if manager.active_connections and server_loop and server_loop.is_running():
+    if manager.active_connections and server_loop and server_loop.is_running():
+        try:
             asyncio.run_coroutine_threadsafe(
                 manager.broadcast({
                     "type": "state_change",
@@ -91,20 +87,24 @@ async def lifespan(app: FastAPI):
                 }),
                 server_loop
             )
+        except Exception:
+            pass
 
-    import threading
-    from engine.orchestrator import set_state_callback, start_priya
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    global server_loop
+    server_loop = asyncio.get_running_loop()
+    worker_task = asyncio.create_task(metrics_worker())
+
+    from engine.orchestrator import set_state_callback
     from engine.audio import set_speech_callback
 
-    set_state_callback(on_voice_state)
-    set_speech_callback(lambda is_speaking, text: on_voice_state(
+    set_state_callback(broadcast_state)
+    set_speech_callback(lambda is_speaking, text: broadcast_state(
         "speaking" if is_speaking else "idle",
-        f"Priya: {text}" if is_speaking else "Standing by. Say 'Hey Priya' to speak."
+        f"Priya: {text}" if is_speaking else "Standing by. Say 'Hey Priya' to speak.",
+        {"speaking": is_speaking, "text": text}
     ))
-
-    # Launch Priya's microphone voice listening loop in background daemon thread
-    voice_thread = threading.Thread(target=start_priya, daemon=True)
-    voice_thread.start()
 
     yield
     worker_task.cancel()
@@ -145,8 +145,9 @@ async def execute_command(req: CommandRequest):
 @app.get("/api/status")
 async def get_system_status():
     """Returns Priya's emotional state, memory summary, and hardware stats."""
+    mood = get_current_mood()
     return {
-        "mood": get_current_mood(),
+        "mood": mood,
         "cpu": psutil.cpu_percent(),
         "ram": psutil.virtual_memory().percent,
         "memories": recall_memories(limit=5)
@@ -156,6 +157,23 @@ async def get_system_status():
 async def websocket_endpoint(websocket: WebSocket):
     await manager.connect(websocket)
     try:
+        # Immediately sync current status & memory to newly connected client
+        mood = get_current_mood()
+        await websocket.send_text(json.dumps({
+            "type": "state_change",
+            "mode": "idle",
+            "caption": "Standing by. Say 'Hey Priya' to speak."
+        }))
+        await websocket.send_text(json.dumps({
+            "type": "metrics",
+            "cpu": psutil.cpu_percent(),
+            "ram": psutil.virtual_memory().percent,
+            "affection": mood.get("affection", 50),
+            "patience": mood.get("patience", 85),
+            "mood": mood.get("mood", "caring"),
+            "mood_reason": mood.get("reason") or mood.get("mood_reason") or "Ready to assist Shreyans."
+        }))
+
         while True:
             data = await websocket.receive_text()
             try:
@@ -163,7 +181,11 @@ async def websocket_endpoint(websocket: WebSocket):
                 if msg.get("type") == "wake_up":
                     import threading
                     from engine.audio import speak
-                    threading.Thread(target=speak, args=("I'm listening! What can I orchestrate for you?",), daemon=True).start()
+                    threading.Thread(
+                        target=speak,
+                        args=("I'm listening! What can I orchestrate for you?",),
+                        daemon=True
+                    ).start()
                 elif msg.get("type") == "user_command":
                     cmd = msg.get("command", "")
                     if cmd:
@@ -191,13 +213,49 @@ if os.path.exists(frontend_dir):
     async def serve_js():
         return FileResponse(os.path.join(frontend_dir, "app.js"))
 
-if __name__ == "__main__":
+
+def run_server_in_thread(port: int = 8000):
+    """Starts FastAPI uvicorn server in a background daemon thread."""
     import uvicorn
+    import threading
+    config = uvicorn.Config(app, host="0.0.0.0", port=port, log_level="warning")
+    server = uvicorn.Server(config)
+    thread = threading.Thread(target=server.run, daemon=True)
+    thread.start()
+    return server
+
+
+if __name__ == "__main__":
+    import time
+    import webbrowser
+    from engine.orchestrator import start_priya
+
     if sys.platform == "win32":
         try:
             sys.stdout.reconfigure(encoding="utf-8")
         except Exception:
             pass
-    print("\n[Priya HUD]: Launching FastAPI server on http://localhost:8000")
-    uvicorn.run(app, host="0.0.0.0", port=8000)
+
+    print("=" * 60)
+    print("  Priya AI — System Orchestrator & Cybernetic HUD")
+    print("  Creator: Shreyans Dey | Project: Neumotron")
+    print("=" * 60)
+
+    # 1. Start Web Server in background thread
+    print("\n[Priya HUD]: Launching FastAPI server on http://localhost:8000 ...")
+    server = run_server_in_thread(port=8000)
+    time.sleep(1.2)
+
+    # 2. Open Web HUD in browser
+    try:
+        webbrowser.open("http://localhost:8000")
+    except Exception:
+        pass
+
+    # 3. Run voice assistant in foreground terminal
+    try:
+        start_priya()
+    except KeyboardInterrupt:
+        print("\n[Priya]: Shutting down gracefully. Goodbye!")
+        sys.exit(0)
 

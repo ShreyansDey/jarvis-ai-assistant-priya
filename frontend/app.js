@@ -134,7 +134,10 @@ document.addEventListener("DOMContentLoaded", () => {
     // 6. Fetch Initial Status & Memory from PostgreSQL
     async function fetchInitialStatus() {
         try {
-            const res = await fetch("http://localhost:8000/api/status");
+            const apiBase = (window.location.origin && window.location.origin.startsWith("http"))
+                ? window.location.origin
+                : "http://localhost:8000";
+            const res = await fetch(`${apiBase}/api/status`);
             if (!res.ok) return;
             const data = await res.json();
 
@@ -180,7 +183,10 @@ document.addEventListener("DOMContentLoaded", () => {
         wsAttempts++;
 
         try {
-            ws = new WebSocket("ws://localhost:8000/ws");
+            const wsProto = window.location.protocol === "https:" ? "wss:" : "ws:";
+            const wsHost = window.location.host || "localhost:8000";
+            const wsUrl = `${wsProto}//${wsHost}/ws`;
+            ws = new WebSocket(wsUrl);
 
             ws.onopen = () => {
                 console.log("[Priya UI]: Connected to live FastAPI backend.");
