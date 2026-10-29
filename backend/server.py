@@ -63,15 +63,49 @@ async def metrics_worker():
                     "cpu": cpu,
                     "ram": ram,
                     "affection": mood.get("affection", 50),
-                    "mood": mood.get("mood", "caring")
+                    "patience": mood.get("patience", 85),
+                    "mood": mood.get("mood", "caring"),
+                    "mood_reason": mood.get("mood_reason", "Ready to assist Shreyans.")
                 })
         except Exception:
             pass
         await asyncio.sleep(2)
 
+server_loop = None
+
 @asynccontextmanager
 async def lifespan(app: FastAPI):
+    global server_loop
+    server_loop = asyncio.get_running_loop()
     worker_task = asyncio.create_task(metrics_worker())
+
+    # Wire voice & speech callbacks to frontend WebSocket
+    def on_voice_state(mode, caption, metadata=None):
+        if manager.active_connections and server_loop and server_loop.is_running():
+            asyncio.run_coroutine_threadsafe(
+                manager.broadcast({
+                    "type": "state_change",
+                    "mode": mode,
+                    "caption": caption,
+                    "metadata": metadata or {}
+                }),
+                server_loop
+            )
+
+    import threading
+    from engine.orchestrator import set_state_callback, start_priya
+    from engine.audio import set_speech_callback
+
+    set_state_callback(on_voice_state)
+    set_speech_callback(lambda is_speaking, text: on_voice_state(
+        "speaking" if is_speaking else "idle",
+        f"Priya: {text}" if is_speaking else "Standing by. Say 'Hey Priya' to speak."
+    ))
+
+    # Launch Priya's microphone voice listening loop in background daemon thread
+    voice_thread = threading.Thread(target=start_priya, daemon=True)
+    voice_thread.start()
+
     yield
     worker_task.cancel()
 
@@ -94,20 +128,18 @@ class CommandRequest(BaseModel):
 
 @app.post("/api/command")
 async def execute_command(req: CommandRequest):
-    """Executes a text command from the Web UI."""
+    """Executes a command and speaks response aloud."""
     cmd = req.command.strip()
     if not cmd:
         return {"status": "error", "reply": "Empty command"}
 
-    # Process via autonomous intent router
-    from engine.apis import dispatch_autonomous_intent, ask_gemini
-    intent = dispatch_autonomous_intent(cmd)
-    speech = intent.get("speech") or ask_gemini(cmd)
+    import threading
+    from engine.commands import process_command
+    threading.Thread(target=process_command, args=(cmd,), daemon=True).start()
 
     return {
         "status": "success",
-        "action": intent.get("action", "chat"),
-        "reply": speech
+        "command": cmd
     }
 
 @app.get("/api/status")
@@ -128,16 +160,16 @@ async def websocket_endpoint(websocket: WebSocket):
             data = await websocket.receive_text()
             try:
                 msg = json.loads(data)
-                if msg.get("type") == "user_command":
+                if msg.get("type") == "wake_up":
+                    import threading
+                    from engine.audio import speak
+                    threading.Thread(target=speak, args=("I'm listening! What can I orchestrate for you?",), daemon=True).start()
+                elif msg.get("type") == "user_command":
                     cmd = msg.get("command", "")
-                    from engine.apis import dispatch_autonomous_intent, ask_gemini
-                    intent = dispatch_autonomous_intent(cmd)
-                    speech = intent.get("speech") or ask_gemini(cmd)
-
-                    await websocket.send_text(json.dumps({
-                        "type": "ai_message",
-                        "text": speech
-                    }))
+                    if cmd:
+                        import threading
+                        from engine.commands import process_command
+                        threading.Thread(target=process_command, args=(cmd,), daemon=True).start()
             except Exception as e:
                 print(f"WS error: {e}")
     except WebSocketDisconnect:

@@ -15,6 +15,21 @@ PRIYA_VOICE = "en-IN-NeerjaNeural"
 
 # Global lock to ensure thread-safe speech synthesis and playback
 _speech_lock = threading.Lock()
+_speech_callback = None
+
+
+def set_speech_callback(callback):
+    """Registers a listener callback: fn(is_speaking: bool, text: str)."""
+    global _speech_callback
+    _speech_callback = callback
+
+
+def _notify_speech(is_speaking: bool, text: str = ""):
+    if _speech_callback:
+        try:
+            _speech_callback(is_speaking, text)
+        except Exception:
+            pass
 
 
 async def _generate_speech(text: str, output_path: str):
@@ -34,6 +49,7 @@ def speak(text: str):
         temp_dir = tempfile.gettempdir()
         temp_mp3 = os.path.join(temp_dir, f"priya_{uuid.uuid4().hex[:8]}.mp3")
 
+        _notify_speech(True, text)
         try:
             # 1. Synthesize audio via Edge-TTS neural engine
             asyncio.run(_generate_speech(text, temp_mp3))
@@ -57,6 +73,9 @@ def speak(text: str):
 
         except Exception as e:
             print(f"Neural voice error: {e}")
+
+        finally:
+            _notify_speech(False, "")
 
         # Fallback to local voice only if internet connection is down or edge-tts fails
         try:

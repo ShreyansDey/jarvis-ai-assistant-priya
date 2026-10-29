@@ -6,7 +6,7 @@
 // Node.js CLI guard: If executed directly via `node app.js`, exit cleanly with guidance
 if (typeof window === "undefined" || typeof document === "undefined") {
     console.log("ℹ️ [Priya UI]: 'app.js' is a client-side browser script for frontend/index.html.");
-    console.log("👉 To view the UI, open 'frontend/index.html' in your browser (or run 'python -m http.server 3000').");
+    console.log("👉 To view the UI, open 'frontend/index.html' in your browser (or run 'python backend/server.py').");
     if (typeof process !== "undefined" && process.exit) {
         process.exit(0);
     }
@@ -19,12 +19,8 @@ document.addEventListener("DOMContentLoaded", () => {
     const dockModeLabel = document.getElementById("dock-mode-label");
     const dockCaption = document.getElementById("dock-caption");
     const micBtn = document.getElementById("mic-toggle-btn");
-    const chatForm = document.getElementById("chat-form");
-    const chatInput = document.getElementById("chat-input");
-    const chatThread = document.getElementById("chat-thread");
     const firefliesContainer = document.getElementById("fireflies-container");
     const modeButtons = document.querySelectorAll(".modebtn");
-    const chips = document.querySelectorAll(".chip");
 
     // Live Metrics Elements
     const cpuVal = document.getElementById("cpu-val");
@@ -33,14 +29,21 @@ document.addEventListener("DOMContentLoaded", () => {
     const ramBar = document.getElementById("ram-bar");
     const affVal = document.getElementById("aff-val");
     const affBar = document.getElementById("aff-bar");
+    const patVal = document.getElementById("pat-val");
+    const patBar = document.getElementById("pat-bar");
+    const moodPill = document.getElementById("mood-pill");
+    const moodReason = document.getElementById("mood-reason");
+    const voiceHeard = document.getElementById("voice-heard");
+    const voiceSpoken = document.getElementById("voice-spoken");
+    const memoryList = document.getElementById("memory-list");
 
     let currentMode = "idle";
     let ws = null;
     let wsAttempts = 0;
-    const MAX_WS_ATTEMPTS = 2;
+    const MAX_WS_ATTEMPTS = 5;
 
     const captions = {
-        idle: 'Say "Hey Priya", or type a command below.',
+        idle: 'Say "Hey Priya" to speak.',
         listening: "Listening to your voice...",
         thinking: "Processing command with Gemini brain...",
         speaking: "Priya is speaking..."
@@ -106,30 +109,7 @@ document.addEventListener("DOMContentLoaded", () => {
         });
     }
 
-    // 4. Append Chat Message
-    function appendMessage(role, text) {
-        if (!chatThread) return;
-        const wrapper = document.createElement("div");
-        wrapper.className = role === "user" ? "msg-user" : "msg-ai";
-
-        const label = document.createElement("span");
-        label.className = "lbl";
-        if (role === "ai") label.style.color = "var(--c)";
-        label.textContent = role === "user" ? "You" : "Priya";
-
-        const bubble = document.createElement("div");
-        bubble.className = "bubble";
-        bubble.textContent = text;
-
-        wrapper.appendChild(label);
-        wrapper.appendChild(bubble);
-        chatThread.prepend(wrapper);
-    }
-
-    // 5. Initial Seed Greeting
-    appendMessage("ai", "Hello! I am initialized and standing by. What would you like to work on?");
-
-    // 6. Mode Switch Buttons
+    // 4. Mode Switch Buttons
     modeButtons.forEach(btn => {
         btn.addEventListener("click", () => {
             const target = btn.getAttribute("data-target-mode");
@@ -137,7 +117,7 @@ document.addEventListener("DOMContentLoaded", () => {
         });
     });
 
-    // 7. Mic Toggle Button
+    // 5. Mic Toggle Button
     if (micBtn) {
         micBtn.addEventListener("click", () => {
             if (currentMode === "listening") {
@@ -145,77 +125,56 @@ document.addEventListener("DOMContentLoaded", () => {
             } else {
                 setMode("listening");
                 if (ws && ws.readyState === WebSocket.OPEN) {
-                    ws.send(JSON.stringify({ type: "mic_toggle", action: "start" }));
+                    ws.send(JSON.stringify({ type: "wake_up" }));
                 }
             }
         });
     }
 
-    // 8. Handle Form Submission
-    async function handleCommandSubmit(cmd) {
-        const text = (cmd || "").trim();
-        if (!text) return;
-
-        appendMessage("user", text);
-        if (chatInput) chatInput.value = "";
-        setMode("thinking");
-
-        // 1. Try WebSocket if connected
-        if (ws && ws.readyState === WebSocket.OPEN) {
-            ws.send(JSON.stringify({ type: "user_command", command: text }));
-            return;
-        }
-
-        // 2. Try REST API if backend is running
+    // 6. Fetch Initial Status & Memory from PostgreSQL
+    async function fetchInitialStatus() {
         try {
-            const res = await fetch("http://localhost:8000/api/command", {
-                method: "POST",
-                headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({ command: text })
-            });
+            const res = await fetch("http://localhost:8000/api/status");
+            if (!res.ok) return;
+            const data = await res.json();
 
-            if (res.ok) {
-                const data = await res.json();
-                const reply = data.reply || "Done!";
-                setMode("speaking", reply);
-                appendMessage("ai", reply);
-                setTimeout(() => setMode("idle"), 4000);
-                return;
+            if (data.mood) {
+                if (moodPill) moodPill.textContent = (data.mood.mood || "caring").toUpperCase();
+                if (moodReason && data.mood.reason) moodReason.textContent = data.mood.reason;
+                if (affVal && affBar) {
+                    const aff = data.mood.affection || 50;
+                    affVal.textContent = `${aff} / 100`;
+                    affBar.style.width = `${aff}%`;
+                }
+                if (patVal && patBar) {
+                    const pat = data.mood.patience || 85;
+                    patVal.textContent = `${pat}%`;
+                    patBar.style.width = `${pat}%`;
+                }
             }
-        } catch (_) {
-            // Backend offline - use local interactive preview response
-        }
 
-        // 3. Fallback: Local preview mode
-        setTimeout(() => {
-            const simulatedReplies = [
-                "Command received in preview mode! Once we link FastAPI, this executes live on your system.",
-                "Standing by! All systems and memory are ready.",
-                "Noted. Ready for the next command."
-            ];
-            const reply = simulatedReplies[Math.floor(Math.random() * simulatedReplies.length)];
-            setMode("speaking", reply);
-            appendMessage("ai", reply);
-            setTimeout(() => setMode("idle"), 4000);
-        }, 1000);
+            if (data.cpu !== undefined && cpuVal && cpuBar) {
+                cpuVal.textContent = `${data.cpu}%`;
+                cpuBar.style.width = `${data.cpu}%`;
+            }
+            if (data.ram !== undefined && ramVal && ramBar) {
+                ramVal.textContent = `${data.ram}%`;
+                ramBar.style.width = `${data.ram}%`;
+            }
+
+            if (data.memories && data.memories.length > 0 && memoryList) {
+                memoryList.innerHTML = "";
+                data.memories.slice(0, 5).forEach(m => {
+                    const item = document.createElement("div");
+                    item.className = "step-item";
+                    item.innerHTML = `<span class="dot dot-active"></span><span class="step-text">${m.predicate.replace(/_/g, ' ')}: <strong>${m.object}</strong></span>`;
+                    memoryList.appendChild(item);
+                });
+            }
+        } catch (_) {}
     }
 
-    if (chatForm) {
-        chatForm.addEventListener("submit", (e) => {
-            e.preventDefault();
-            handleCommandSubmit(chatInput ? chatInput.value : "");
-        });
-    }
-
-    // 9. Quick Action Chips
-    chips.forEach(chip => {
-        chip.addEventListener("click", () => {
-            const cmd = chip.getAttribute("data-cmd");
-            handleCommandSubmit(cmd);
-        });
-    });
-
-    // 10. WebSocket Connection (Silent & Non-intrusive)
+    // 7. WebSocket Connection
     function connectWebSocket() {
         if (wsAttempts >= MAX_WS_ATTEMPTS) return;
         wsAttempts++;
@@ -230,13 +189,15 @@ document.addEventListener("DOMContentLoaded", () => {
             ws.onmessage = (event) => {
                 try {
                     const msg = JSON.parse(event.data);
+
                     if (msg.type === "state_change") {
                         setMode(msg.mode, msg.caption);
-                    } else if (msg.type === "ai_message") {
-                        appendMessage("ai", msg.text);
-                        setMode("speaking", msg.text);
-                    } else if (msg.type === "user_message") {
-                        appendMessage("user", msg.text);
+                        if (msg.metadata && msg.metadata.heard && voiceHeard) {
+                            voiceHeard.textContent = msg.metadata.heard;
+                        }
+                        if (msg.mode === "speaking" && voiceSpoken && msg.caption) {
+                            voiceSpoken.textContent = msg.caption.replace(/^Priya:\s*/i, "");
+                        }
                     } else if (msg.type === "metrics") {
                         if (msg.cpu !== undefined && cpuVal && cpuBar) {
                             cpuVal.textContent = `${msg.cpu}%`;
@@ -250,16 +211,26 @@ document.addEventListener("DOMContentLoaded", () => {
                             affVal.textContent = `${msg.affection} / 100`;
                             affBar.style.width = `${msg.affection}%`;
                         }
+                        if (msg.patience !== undefined && patVal && patBar) {
+                            patVal.textContent = `${msg.patience}%`;
+                            patBar.style.width = `${msg.patience}%`;
+                        }
+                        if (msg.mood && moodPill) {
+                            moodPill.textContent = msg.mood.toUpperCase();
+                        }
+                        if (msg.mood_reason && moodReason) {
+                            moodReason.textContent = msg.mood_reason;
+                        }
                     }
                 } catch (_) {}
             };
 
             ws.onclose = () => {
                 ws = null;
+                setTimeout(connectWebSocket, 3000);
             };
 
             ws.onerror = () => {
-                // Silently swallow when backend isn't up yet
                 if (ws) {
                     try { ws.close(); } catch (_) {}
                 }
@@ -271,5 +242,6 @@ document.addEventListener("DOMContentLoaded", () => {
     initFireflies();
     updateClock();
     setInterval(updateClock, 1000);
+    fetchInitialStatus();
     connectWebSocket();
 });

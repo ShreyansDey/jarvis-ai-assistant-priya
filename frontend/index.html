@@ -150,7 +150,7 @@
                 </button>
                 <div class="dock-content">
                     <div id="dock-mode-label" class="mono dock-label">STANDING BY</div>
-                    <p id="dock-caption" class="dock-text">Say "Hey Priya", or type a command below.</p>
+                    <p id="dock-caption" class="dock-text">Say "Hey Priya" to speak.</p>
                 </div>
             </div>
         </div>
@@ -247,40 +247,68 @@
 
         </aside>
 
-        <!-- Right Column: Conversation Stream & Text Input -->
+        <!-- Right Column: Emotional State & Memory Vault -->
         <section class="col-right">
-            <div class="panel panel-chat">
+
+            <!-- Cognitive & Emotional State -->
+            <div class="panel panel-mood">
                 <div class="chat-header">
-                    <span class="lbl">Dialogue Stream</span>
-                    <span class="lbl chat-sub">Voice + Web UI</span>
+                    <span class="lbl">Emotional Disposition</span>
+                    <span id="mood-pill" class="mono header-badge">CARING</span>
                 </div>
-
-                <!-- Scrollable Messages Thread -->
-                <div class="thread" id="chat-thread">
-                    <!-- Messages will be injected by app.js -->
+                <div class="daemon-info">
+                    <span class="daemon-title">Status Reason</span>
+                    <p id="mood-reason" class="daemon-desc">Feeling warm and ready to assist Shreyans.</p>
                 </div>
-
-                <!-- Quick Action Chips -->
-                <div class="chips-container">
-                    <button class="chip" type="button" data-cmd="check battery and performance">System Stats</button>
-                    <button class="chip" type="button" data-cmd="what is the weather in Kolkata">Weather</button>
-                    <button class="chip" type="button" data-cmd="organize downloads">Clean Downloads</button>
-                    <button class="chip" type="button" data-cmd="let's chat">Let's Chat</button>
+                <div class="metric-row">
+                    <div class="metric-header">
+                        <span class="metric-name">Patience</span>
+                        <span id="pat-val" class="mono metric-val">85%</span>
+                    </div>
+                    <div class="progress-track">
+                        <div id="pat-bar" class="progress-fill fill-pat"></div>
+                    </div>
                 </div>
-
-                <!-- Input Box -->
-                <form id="chat-form" class="chat-form-box">
-                    <label for="chat-input" class="sr-only">Command Priya</label>
-                    <input id="chat-input" class="field" type="text" autocomplete="off" placeholder="Type a command or speak...">
-                    <button class="send" type="submit" aria-label="Send command">
-                        <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                            <path d="M4 12h15"></path>
-                            <path d="M13 6l6 6-6 6"></path>
-                        </svg>
-                    </button>
-                </form>
-
             </div>
+
+            <!-- Memory Vault (PostgreSQL) -->
+            <div class="panel panel-memory">
+                <div class="chat-header">
+                    <span class="lbl">Memory Vault</span>
+                    <span class="lbl chat-sub">PostgreSQL</span>
+                </div>
+                <div id="memory-list" class="steps-container">
+                    <div class="step-item">
+                        <span class="dot dot-active"></span>
+                        <span class="step-text">Creator: <strong>Shreyans Dey</strong></span>
+                    </div>
+                    <div class="step-item">
+                        <span class="dot dot-active"></span>
+                        <span class="step-text">Stack: Python, FastAPI, PostgreSQL</span>
+                    </div>
+                    <div class="step-item">
+                        <span class="dot dot-active"></span>
+                        <span class="step-text">Voice: en-IN-NeerjaNeural (Azure)</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Live Voice Terminal -->
+            <div class="panel panel-voice">
+                <div class="chat-header">
+                    <span class="lbl">Speech &amp; Transcription</span>
+                    <span class="mono daemon-desc">Edge-TTS</span>
+                </div>
+                <div class="metric-row">
+                    <span class="metric-name">Last Recognized Speech</span>
+                    <div id="voice-heard" class="mono voice-bubble">Say "Hey Priya" to speak...</div>
+                </div>
+                <div class="metric-row">
+                    <span class="metric-name">Priya Spoken Output</span>
+                    <div id="voice-spoken" class="mono voice-bubble-ai">Ready and standing by.</div>
+                </div>
+            </div>
+
         </section>
 
     </div>

@@ -7,10 +7,28 @@ from engine.commands import process_command
 from libraries.wakewords import WAKE_WORDS
 from engine.project_architect import is_in_project_mode, is_in_interactive_program_mode
 
+_state_callback = None
+
+
+def set_state_callback(callback):
+    """Registers state listener for UI synchronization: fn(mode: str, caption: str, metadata: dict)."""
+    global _state_callback
+    _state_callback = callback
+
+
+def _notify(mode: str, caption: str = "", metadata: dict = None):
+    if _state_callback:
+        try:
+            _state_callback(mode, caption, metadata or {})
+        except Exception:
+            pass
+
 
 def start_priya():
     """Main voice assistant listening and dispatch loop with continuous follow-up conversation."""
+    _notify("speaking", "Initialising Priya...")
     speak("Initialising Priya...")
+    _notify("idle", "Standing by. Say 'Hey Priya' to speak.")
 
     from engine.memory import init_database
     from engine.mood import init_mood_table, get_current_mood
@@ -32,6 +50,7 @@ def start_priya():
         with get_microphone() as source:
             if not is_awake:
                 print("\nListening for wake word.....")
+                _notify("idle", "Standing by. Say 'Hey Priya' to speak.")
                 r.pause_threshold = 1
                 try:
                     audio = r.listen(source)  # Waits indefinitely for wake word
@@ -39,6 +58,7 @@ def start_priya():
                     continue
             else:
                 print("\nListening for your command (follow-up mode).....")
+                _notify("listening", "Listening to your voice...")
                 r.pause_threshold = 0.8
                 try:
                     # Give 7 seconds of silence for follow-up before returning to standby
@@ -46,14 +66,18 @@ def start_priya():
                 except sr.WaitTimeoutError:
                     print("\n[Follow-up timeout] Returning to standby.")
                     is_awake = False
+                    _notify("idle", "Standing by. Say 'Hey Priya' to speak.")
                     continue
                 except Exception:
                     is_awake = False
+                    _notify("idle", "Standing by. Say 'Hey Priya' to speak.")
                     continue
 
             try:
+                _notify("thinking", "Processing speech...")
                 text = r.recognize_google(audio).lower()
                 print(f"Heard: {text}")
+                _notify("thinking", f'Heard: "{text}"', {"heard": text})
 
                 # 1. Standby / Sleep commands from user
                 if any(w in text for w in ["that's all", "thank you", "thanks", "go to sleep", "sleep", "standby", "dismiss"]):
