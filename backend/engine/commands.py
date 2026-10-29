@@ -4,7 +4,8 @@ import webbrowser
 from engine.audio import speak
 from libraries.sitelibrary import SITES
 from libraries.musiclibrary import music
-from engine.apis import get_weather, ask_gemini, dispatch_autonomous_intent
+from engine.apis import get_weather, ask_gemini, dispatch_autonomous_intent, start_curious_conversation, auto_extract_and_remember_facts
+from engine.memory import recall_memories
 from engine.system import (
     get_battery_status,
     get_system_performance,
@@ -156,9 +157,44 @@ def process_command(command: str):
             speak(f"Playing {song_name} on YouTube.")
             webbrowser.open(f"https://www.youtube.com/results?search_query={song_name}")
 
-    # 6. Conversational greetings & banter
+    # 6.1 Emotional Interactions (Flirting, Soothing, Mood Checking)
+    elif any(k in command for k in ["how are you feeling", "what is your mood", "kaisa mood hai", "are you angry", "are you mad"]):
+        from engine.mood import get_current_mood
+        st = get_current_mood()
+        m = st["mood"]
+        if m == "feisty_annoyed":
+            speak("Honestly? I'm a bit annoyed at you right now. You keep ignoring your rest!")
+        elif m == "flirty":
+            speak("I'm feeling wonderful, especially now that you're talking to me.")
+        elif m == "playful":
+            speak("I'm feeling great and ready for some fun. What are we building next?")
+        else:
+            speak("I'm feeling good and ready to get things done.")
+
+    elif any(k in command for k in ["sorry", "i am sorry", "i'm sorry", "man jao", "gussa mat karo", "don't be mad", "don't be angry", "forgive me"]):
+        from engine.mood import update_mood
+        update_mood(delta_affection=15, delta_patience=40, new_mood="caring", reason="Shreyans apologized warmly.")
+        speak("Alright, I forgive you! Just don't make me worry so much next time, deal?")
+
+    elif any(k in command for k in ["you are cute", "you are beautiful", "love you", "i like you", "you are amazing", "you are the best", "flirt with me", "tareef karo"]):
+        from engine.mood import update_mood
+        update_mood(delta_affection=25, delta_patience=20, new_mood="flirty", reason="Shreyans gave a sweet compliment.")
+        speak("Keep talking like that and I might just get completely distracted from your code.")
+
+    # 6. Conversational greetings & curious dialogue
+    elif any(k in command for k in ["let's talk", "let's chat", "talk to me", "ask me something", "get to know me", "kuch baat karo", "kotha bolo"]):
+        speak(start_curious_conversation())
+
+    elif any(k in command for k in ["what do you know about me", "what do you remember", "tell me what you know", "my profile"]):
+        facts = recall_memories("Shreyans")
+        if not facts:
+            speak("I don't have many stored facts about you yet. Tell me what you love or how you like to work!")
+        else:
+            items = [f"{f['predicate'].replace('_', ' ')}: {f['object']}" for f in facts[:4]]
+            speak(f"Here is what I remember about you: {', '.join(items)}.")
+
     elif "hello" in command or "hey" in command:
-        speak("Hello Shreyans! I am listening.")
+        speak("Hey! I'm listening.")
     elif "kemon acho" in command:
         speak("Ami bhalo achi! Apni kemon achen?")
     elif "tum kya kar rahe ho" in command:
@@ -181,7 +217,7 @@ def process_command(command: str):
         "stop", "exit", "quit", "bye", "goodbye", 
         "shut down", "shutdown", "off", "band karo"
     ]):
-        speak("Goodbye Shreyans! Going offline.")
+        speak("Goodbye! Going offline.")
         sys.exit(0)
 
     # 9. Autonomous Intent Dispatcher (Universal Brain)

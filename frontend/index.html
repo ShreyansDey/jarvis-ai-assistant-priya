@@ -1,0 +1,292 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Priya — Autonomous AI Orchestrator</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<div id="app" class="nx" data-mode="idle">
+
+    <!-- Hero / Animated Avatar Canvas -->
+    <section class="hero">
+        <div class="clip">
+            <div class="stagebox" role="img" aria-label="Animated Priya AI Avatar">
+
+                <!-- Zoomer & Breather Wrapper -->
+                <div class="zoomer">
+                    <div class="breather">
+                        <img class="portrait" src="./assets/avatar.jpg" alt="Priya Avatar">
+
+                        <!-- Cybernetic Heart & Eye Glows -->
+                        <div class="hglow"></div>
+                        <div class="eg eg-left"></div>
+                        <div class="eg eg-right"></div>
+
+                        <!-- Animated Eyelids (Blinking) -->
+                        <div class="lid lid-left">
+                            <div class="skinp"></div>
+                            <svg class="lid-svg" viewBox="0 0 152 148" preserveAspectRatio="none" aria-hidden="true">
+                                <path d="M 8 70 C 34 108 114 110 144 74" fill="none" stroke="#2A1A1D" stroke-width="6" stroke-linecap="round"></path>
+                                <path d="M 14 76 C 40 112 112 114 140 80" fill="none" stroke="#6B3E40" stroke-width="2" stroke-linecap="round" opacity=".6"></path>
+                            </svg>
+                        </div>
+                        <div class="lid lid-right">
+                            <div class="skinp"></div>
+                            <svg class="lid-svg" viewBox="0 0 150 140" preserveAspectRatio="none" aria-hidden="true">
+                                <path d="M 9 78 C 33 110 113 114 141 74" fill="none" stroke="#2A1A1D" stroke-width="6" stroke-linecap="round"></path>
+                                <path d="M 15 84 C 40 114 110 118 136 80" fill="none" stroke="#6B3E40" stroke-width="2" stroke-linecap="round" opacity=".6"></path>
+                            </svg>
+                        </div>
+
+                        <!-- Animated Speaking Mouth -->
+                        <div class="mouth">
+                            <svg class="mouth-svg" viewBox="0 0 60 36" aria-hidden="true">
+                                <g class="mo">
+                                    <path d="M 6 7 C 17 3 43 3 54 7 C 51 30 9 30 6 7 Z" fill="#4A1B26"></path>
+                                    <ellipse cx="30" cy="23" rx="12" ry="5" fill="#C9606C"></ellipse>
+                                </g>
+                            </svg>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Floating Life: Butterflies & Fireflies -->
+                <div class="fx" id="fireflies-container" aria-hidden="true">
+                    <!-- Injected dynamically by app.js -->
+                    <div class="bf bf1">
+                        <svg viewBox="0 0 100 80">
+                            <g class="wg">
+                                <path d="M 50 38 C 30 2 2 8 8 32 C 11 46 36 49 50 42 Z" fill="currentColor" fill-opacity=".88"></path>
+                                <path d="M 50 42 C 34 50 18 70 32 75 C 45 77 50 58 50 46 Z" fill="currentColor" fill-opacity=".7"></path>
+                            </g>
+                            <g class="wg">
+                                <g transform="translate(100 0) scale(-1 1)">
+                                    <path d="M 50 38 C 30 2 2 8 8 32 C 11 46 36 49 50 42 Z" fill="currentColor" fill-opacity=".88"></path>
+                                    <path d="M 50 42 C 34 50 18 70 32 75 C 45 77 50 58 50 46 Z" fill="currentColor" fill-opacity=".7"></path>
+                                </g>
+                            </g>
+                            <ellipse cx="50" cy="42" rx="2.2" ry="14" fill="#0E3B2E"></ellipse>
+                        </svg>
+                    </div>
+                    <div class="bf bf2">
+                        <svg viewBox="0 0 100 80">
+                            <g class="wg">
+                                <path d="M 50 38 C 30 2 2 8 8 32 C 11 46 36 49 50 42 Z" fill="currentColor" fill-opacity=".88"></path>
+                                <path d="M 50 42 C 34 50 18 70 32 75 C 45 77 50 58 50 46 Z" fill="currentColor" fill-opacity=".7"></path>
+                            </g>
+                            <g class="wg">
+                                <g transform="translate(100 0) scale(-1 1)">
+                                    <path d="M 50 38 C 30 2 2 8 8 32 C 11 46 36 49 50 42 Z" fill="currentColor" fill-opacity=".88"></path>
+                                    <path d="M 50 42 C 34 50 18 70 32 75 C 45 77 50 58 50 46 Z" fill="currentColor" fill-opacity=".7"></path>
+                                </g>
+                            </g>
+                            <ellipse cx="50" cy="42" rx="2.2" ry="14" fill="#0E3B2E"></ellipse>
+                        </svg>
+                    </div>
+                    <div class="bf bf3">
+                        <svg viewBox="0 0 100 80">
+                            <g class="wg">
+                                <path d="M 50 38 C 30 2 2 8 8 32 C 11 46 36 49 50 42 Z" fill="currentColor" fill-opacity=".88"></path>
+                                <path d="M 50 42 C 34 50 18 70 32 75 C 45 77 50 58 50 46 Z" fill="currentColor" fill-opacity=".7"></path>
+                            </g>
+                            <g class="wg">
+                                <g transform="translate(100 0) scale(-1 1)">
+                                    <path d="M 50 38 C 30 2 2 8 8 32 C 11 46 36 49 50 42 Z" fill="currentColor" fill-opacity=".88"></path>
+                                    <path d="M 50 42 C 34 50 18 70 32 75 C 45 77 50 58 50 46 Z" fill="currentColor" fill-opacity=".7"></path>
+                                </g>
+                            </g>
+                            <ellipse cx="50" cy="42" rx="2.2" ry="14" fill="#0E3B2E"></ellipse>
+                        </svg>
+                    </div>
+                </div>
+
+            </div>
+            <div class="vig"></div>
+        </div>
+
+        <!-- Top Navigation Bar -->
+        <header>
+            <div class="header-brand">
+                <svg aria-hidden="true" width="34" height="34" viewBox="0 0 34 34" fill="none" stroke="var(--c)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M17 2 30 9.5v15L17 32 4 24.5v-15z"></path>
+                    <path d="M11.5 22V12l11 10V12"></path>
+                </svg>
+                <div class="header-title-box">
+                    <span class="header-title">PRIYA</span>
+                    <span class="lbl">Autonomous System Orchestrator</span>
+                </div>
+            </div>
+
+            <!-- Mode Selector Switches -->
+            <div class="header-modes">
+                <button class="modebtn on" data-target-mode="idle" type="button">IDLE</button>
+                <button class="modebtn" data-target-mode="listening" type="button">LISTENING</button>
+                <button class="modebtn" data-target-mode="thinking" type="button">THINKING</button>
+                <button class="modebtn" data-target-mode="speaking" type="button">SPEAKING</button>
+            </div>
+
+            <!-- Live Clock & Live Indicator -->
+            <div class="header-right">
+                <span id="live-clock" class="lbl clock-lbl">Thu 29 Oct · 08:30</span>
+                <span class="mono header-badge">
+                    <span class="dot livedot"></span>
+                    <span id="header-status-label">STANDING BY</span>
+                </span>
+            </div>
+        </header>
+
+        <!-- Bottom Center Floating Dock -->
+        <div class="dock">
+            <div class="dock-inner">
+                <button id="mic-toggle-btn" class="mic" type="button" aria-label="Toggle voice input">
+                    <svg aria-hidden="true" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M12 3a3 3 0 0 0-3 3v6a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3z"></path>
+                        <path d="M5 11a7 7 0 0 0 14 0"></path>
+                        <path d="M12 18v3"></path>
+                    </svg>
+                </button>
+                <div class="dock-content">
+                    <div id="dock-mode-label" class="mono dock-label">STANDING BY</div>
+                    <p id="dock-caption" class="dock-text">Say "Hey Priya", or type a command below.</p>
+                </div>
+            </div>
+        </div>
+
+    </section>
+
+    <!-- Side Dashboards (Left & Right) -->
+    <div class="dash">
+
+        <!-- Left Column: System & Daemons -->
+        <aside class="col-left">
+
+            <!-- System Metrics Panel -->
+            <div class="panel panel-metrics">
+                <span class="lbl">Workstation Performance</span>
+                <div class="metric-row">
+                    <div class="metric-header">
+                        <span class="metric-name">Processor (CPU)</span>
+                        <span id="cpu-val" class="mono metric-val">28%</span>
+                    </div>
+                    <div class="progress-track">
+                        <div id="cpu-bar" class="progress-fill fill-cpu"></div>
+                    </div>
+                </div>
+
+                <div class="metric-row">
+                    <div class="metric-header">
+                        <span class="metric-name">Memory (RAM)</span>
+                        <span id="ram-val" class="mono metric-val">58%</span>
+                    </div>
+                    <div class="progress-track">
+                        <div id="ram-bar" class="progress-fill fill-ram"></div>
+                    </div>
+                </div>
+
+                <div class="metric-row">
+                    <div class="metric-header">
+                        <span class="metric-name">Priya Affection</span>
+                        <span id="aff-val" class="mono metric-val">50 / 100</span>
+                    </div>
+                    <div class="progress-track">
+                        <div id="aff-bar" class="progress-fill fill-aff"></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Daemons Status Panel -->
+            <div class="panel panel-daemons">
+                <span class="lbl">Orchestrator Daemons</span>
+
+                <div class="daemon-item">
+                    <span class="dot dot-active"></span>
+                    <div class="daemon-info">
+                        <span class="daemon-title">Wake-Word Engine</span>
+                        <span class="mono daemon-desc">ARMED (Hey Priya)</span>
+                    </div>
+                </div>
+
+                <div class="daemon-item">
+                    <span class="dot dot-active"></span>
+                    <div class="daemon-info">
+                        <span class="daemon-title">PostgreSQL Memory</span>
+                        <span class="mono daemon-desc">CONNECTED (priya_db)</span>
+                    </div>
+                </div>
+
+                <div class="daemon-item">
+                    <span class="dot dot-active"></span>
+                    <div class="daemon-info">
+                        <span class="daemon-title">Neural Speech Voice</span>
+                        <span class="mono daemon-desc">en-IN-Neerja (Azure)</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Last Action / Tool Log -->
+            <div class="panel panel-pipeline">
+                <span class="lbl">Execution Pipeline</span>
+                <div id="steps-list" class="steps-container">
+                    <div class="step-item">
+                        <svg class="step-icon" aria-hidden="true" width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="var(--c)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M2 7.5 5.5 11 12 3.5"></path>
+                        </svg>
+                        <span class="step-text">Memory initialized in PostgreSQL</span>
+                    </div>
+                    <div class="step-item">
+                        <svg class="step-icon" aria-hidden="true" width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="var(--c)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M2 7.5 5.5 11 12 3.5"></path>
+                        </svg>
+                        <span class="step-text">Follow-up continuous voice armed</span>
+                    </div>
+                </div>
+            </div>
+
+        </aside>
+
+        <!-- Right Column: Conversation Stream & Text Input -->
+        <section class="col-right">
+            <div class="panel panel-chat">
+                <div class="chat-header">
+                    <span class="lbl">Dialogue Stream</span>
+                    <span class="lbl chat-sub">Voice + Web UI</span>
+                </div>
+
+                <!-- Scrollable Messages Thread -->
+                <div class="thread" id="chat-thread">
+                    <!-- Messages will be injected by app.js -->
+                </div>
+
+                <!-- Quick Action Chips -->
+                <div class="chips-container">
+                    <button class="chip" type="button" data-cmd="check battery and performance">System Stats</button>
+                    <button class="chip" type="button" data-cmd="what is the weather in Kolkata">Weather</button>
+                    <button class="chip" type="button" data-cmd="organize downloads">Clean Downloads</button>
+                    <button class="chip" type="button" data-cmd="let's chat">Let's Chat</button>
+                </div>
+
+                <!-- Input Box -->
+                <form id="chat-form" class="chat-form-box">
+                    <label for="chat-input" class="sr-only">Command Priya</label>
+                    <input id="chat-input" class="field" type="text" autocomplete="off" placeholder="Type a command or speak...">
+                    <button class="send" type="submit" aria-label="Send command">
+                        <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M4 12h15"></path>
+                            <path d="M13 6l6 6-6 6"></path>
+                        </svg>
+                    </button>
+                </form>
+
+            </div>
+        </section>
+
+    </div>
+
+</div>
+
+<script src="app.js"></script>
+</body>
+</html>

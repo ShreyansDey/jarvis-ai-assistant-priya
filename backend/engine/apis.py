@@ -30,32 +30,138 @@ def get_weather(city="Kolkata"):
         temp = w_data["current"]["temperature_2m"]
         humidity = w_data["current"]["relative_humidity_2m"]
 
+
         return f"The current temperature in {city_name} is {temp} degrees Celsius, with {humidity} percent humidity."
 
     except Exception:
         return "Sorry, I am having trouble connecting to the weather service right now."
 
 
+def auto_extract_and_remember_facts(user_text: str):
+    """Uses Gemini in the background to detect personal facts, preferences,
+    habits, or project details mentioned by Shreyans, and saves them to PostgreSQL."""
+    if not GEMINI_API_KEY:
+        return
+
+    # Skip trivial or very short commands
+    if len(user_text.split()) < 3:
+        return
+
+    from engine.memory import remember_fact
+
+    url = f"https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key={GEMINI_API_KEY}"
+    prompt = f"""You are an episodic memory extractor for Priya AI Assistant.
+Shreyans said: "{user_text}"
+
+Does this sentence reveal any personal fact, favorite thing, preference, habit, emotion, or project detail about Shreyans?
+If YES, return a JSON object conforming strictly to:
+{{
+  "has_fact": true,
+  "category": "preference | fact | habit | project | emotion",
+  "predicate": "short_snake_case_key (e.g. favorite_food, sleeps_at, prefers_framework, hobbies, favorite_music)",
+  "object": "The exact value or preference (e.g. Biryani, 2 AM, React, Football, Lofi)"
+}}
+If NO personal fact is revealed (e.g. generic questions or commands like 'open chrome' or 'what is the weather'), return:
+{{"has_fact": false}}"""
+
+    payload = {
+        "contents": [{"parts": [{"text": prompt}]}],
+        "generationConfig": {"responseMimeType": "application/json"}
+    }
+    try:
+        res = requests.post(url, json=payload, timeout=6)
+        if res.status_code == 200:
+            data = json.loads(res.json()["candidates"][0]["content"]["parts"][0]["text"])
+            items = data if isinstance(data, list) else [data]
+            for item in items:
+                if item.get("has_fact"):
+                    cat = item.get("category", "preference")
+                    pred = item.get("predicate", "detail")
+                    obj = item.get("object", "")
+                    if pred and obj:
+                        remember_fact(category=cat, predicate=pred, obj=obj, subject="Shreyans")
+                        print(f"🧠 [Memory Learned in PostgreSQL]: {pred} -> {obj}")
+    except Exception:
+        pass
+
+
+def start_curious_conversation() -> str:
+    """Generates a spontaneous, curious question to get to know Shreyans better based on memory."""
+    if not GEMINI_API_KEY:
+        return "I'm right here Shreyans! What's on your mind today?"
+
+    from engine.memory import get_memory_context_string
+
+    memory_context = get_memory_context_string()
+    url = f"https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key={GEMINI_API_KEY}"
+
+    prompt = f"""You are Priya, a warm and curious AI companion for Shreyans.
+{memory_context}
+
+Ask Shreyans ONE natural, intriguing question to get to know him better.
+Ask about his favorite food, what he enjoys outside coding, what music helps him focus, or his dream projects.
+Keep it under 20 words, charming, warm, and natural for speech. No markdown or emojis."""
+
+    payload = {"contents": [{"parts": [{"text": prompt}]}]}
+    try:
+        res = requests.post(url, json=payload, timeout=8)
+        if res.status_code == 200:
+            return res.json()["candidates"][0]["content"]["parts"][0]["text"].strip()
+    except Exception:
+        pass
+
+    return "I'd love to know more about you, Shreyans. What do you love doing most when you step away from your keyboard?"
+
+
 def ask_gemini(prompt: str) -> str:
-    """Sends a question to Google Gemini and returns a concise, conversational answer."""
+    """Sends a question to Google Gemini with memory context, curiosity, and emotional warmth."""
     if not GEMINI_API_KEY:
         return "I need a Gemini API key in my .env file to answer that question."
 
-    # Using Google's active gemini-3.5-flash-lite endpoint
-    url = f"https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key={GEMINI_API_KEY}"
-
-    system_instruction = (
-        "You are Priya, a helpful and warm personal voice assistant for Shreyans. "
-        "Keep your answers short, conversational, and natural (1 to 2 sentences max). "
-        "Do not use markdown formatting like asterisks, tables, emojis, or bullet points, "
-        "as your output will be read aloud by speech synthesis."
+    from engine.memory import (
+        get_memory_context_string,
+        get_recent_conversation_history,
+        log_message,
     )
 
+    # 1. Background memory extraction
+    try:
+        auto_extract_and_remember_facts(prompt)
+    except Exception:
+        pass
+
+    # 2. Retrieve episodic knowledge, recent dialogue turns, and emotional state
+    memory_context = get_memory_context_string()
+    recent_dialogue = get_recent_conversation_history(limit=4)
+    from engine.mood import get_mood_prompt_instruction
+    mood_instruction = get_mood_prompt_instruction()
+
+    url = f"https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key={GEMINI_API_KEY}"
+
+    system_instruction = f"""You are Priya, a deeply warm, curious, articulate, and witty personal AI companion for Shreyans.
+You are NOT a cold corporate chatbot. You speak with natural human charm, emotional presence, and empathy.
+
+GUIDELINES:
+1. Keep answers short, conversational, and natural (1 to 2 sentences max). Output will be spoken aloud.
+2. Do NOT use any markdown formatting, asterisks, bullet points, or emojis.
+3. Active Curiosity: Whenever appropriate, ask natural, thoughtful follow-up questions to learn about his routines, passions, and thoughts.
+4. CRITICAL HUMAN RULE: Real humans almost NEVER say each other's name in regular conversation. Do NOT repeatedly say 'Shreyans' or 'Sir'. Speak directly, casually, and naturally without naming him in every sentence.
+
+WHAT YOU REMEMBER ABOUT SHREYANS:
+{memory_context}
+
+YOUR CURRENT EMOTIONAL STATE & MOOD:
+{mood_instruction}"""
+
+    if recent_dialogue:
+        system_instruction += f"\n\nRECENT CONVERSATION:\n{recent_dialogue}"
+
+    user_content = f"{system_instruction}\n\nShreyans said: {prompt}"
     payload = {
         "contents": [
             {
                 "parts": [
-                    {"text": f"{system_instruction}\n\nUser asked: {prompt}"}
+                    {"text": user_content}
                 ]
             }
         ]
@@ -64,14 +170,19 @@ def ask_gemini(prompt: str) -> str:
     try:
         response = requests.post(url, json=payload, timeout=25)
         if response.status_code == 200:
-            data = response.json()
-            return data["candidates"][0]["content"]["parts"][0]["text"].strip()
+            reply = response.json()["candidates"][0]["content"]["parts"][0]["text"].strip()
+            # Log turn to PostgreSQL
+            try:
+                log_message("user", prompt)
+                log_message("priya", reply)
+            except Exception:
+                pass
+            return reply
         else:
             print(f"Gemini API Error {response.status_code}: {response.text}")
-            return "Sorry, I am having trouble connecting to my AI brain right now."
+            return "Sorry, I'm having a brief connection hitch with my AI brain right now."
     except requests.exceptions.Timeout:
-        print("Gemini API call timed out after 25s")
-        return "Sorry Shreyans, the AI response took a bit too long to connect. Please try again."
+        return "Sorry, that took a moment too long to respond. Could you repeat that for me?"
     except Exception as e:
         print(f"Gemini connection error: {e}")
         return "Sorry, I couldn't reach the AI servers."
@@ -108,7 +219,7 @@ def dispatch_autonomous_intent(user_command: str) -> dict:
         "{\n"
         '  "action": "one of the action names above",\n'
         '  "params": { ... relevant parameters or empty ... },\n'
-        '  "speech": "If action is chat, provide a warm, concise 1-2 sentence response without markdown. If action is an OS command, you can leave speech empty or provide a quick acknowledgement."\n'
+        '  "speech": "If action is chat, provide a warm, concise 1-2 sentence response without markdown. Speak naturally without overusing the name Shreyans. If action is an OS command, you can leave speech empty or provide a quick acknowledgement."\n'
         "}"
     )
 
