@@ -490,6 +490,7 @@ header {
     color: var(--c);
 }
 
+/* Mode indicator pills - shared base */
 .modebtn, .chip {
     font: 500 12px 'JetBrains Mono', ui-monospace, monospace;
     letter-spacing: .1em;
@@ -500,11 +501,19 @@ header {
     border-radius: 999px;
     padding: 0 16px;
     min-height: 38px;
-    cursor: pointer;
     transition: background 0.2s, color 0.2s, border-color 0.2s, transform 0.1s;
 }
 
+/* Mode pills - NOT interactive, Priya controls state */
+.modebtn {
+    pointer-events: none;
+    cursor: default;
+    user-select: none;
+}
+
+/* Chip buttons - interactive */
 .chip {
+    cursor: pointer;
     text-transform: none;
     letter-spacing: .02em;
     font-size: 13px;
@@ -513,7 +522,7 @@ header {
     padding: 0 12px;
 }
 
-.modebtn:hover, .chip:hover {
+.chip:hover {
     border-color: var(--c);
     color: #FFFFFF;
     transform: translateY(-1px);

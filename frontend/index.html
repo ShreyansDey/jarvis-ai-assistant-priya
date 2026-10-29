@@ -120,12 +120,12 @@
                 </div>
             </div>
 
-            <!-- Mode Selector Switches -->
-            <div class="header-modes">
-                <button class="modebtn on" data-target-mode="idle" type="button">IDLE</button>
-                <button class="modebtn" data-target-mode="listening" type="button">LISTENING</button>
-                <button class="modebtn" data-target-mode="thinking" type="button">THINKING</button>
-                <button class="modebtn" data-target-mode="speaking" type="button">SPEAKING</button>
+            <!-- Mode Status Indicators (Priya-controlled, NOT clickable) -->
+            <div class="header-modes" aria-label="Priya system state">
+                <span class="modebtn on" data-mode-indicator="idle">IDLE</span>
+                <span class="modebtn" data-mode-indicator="listening">LISTENING</span>
+                <span class="modebtn" data-mode-indicator="thinking">THINKING</span>
+                <span class="modebtn" data-mode-indicator="speaking">SPEAKING</span>
             </div>
 
             <!-- Live Clock & Live Indicator -->
@@ -193,54 +193,6 @@
                     </div>
                     <div class="progress-track">
                         <div id="aff-bar" class="progress-fill fill-aff"></div>
-                    </div>
-                </div>
-            </div>
-
-            <!-- Daemons Status Panel -->
-            <div class="panel panel-daemons">
-                <span class="lbl">Orchestrator Daemons</span>
-
-                <div class="daemon-item">
-                    <span class="dot dot-active"></span>
-                    <div class="daemon-info">
-                        <span class="daemon-title">Wake-Word Engine</span>
-                        <span class="mono daemon-desc">ARMED (Hey Priya)</span>
-                    </div>
-                </div>
-
-                <div class="daemon-item">
-                    <span class="dot dot-active"></span>
-                    <div class="daemon-info">
-                        <span class="daemon-title">PostgreSQL Memory</span>
-                        <span class="mono daemon-desc">CONNECTED (priya_db)</span>
-                    </div>
-                </div>
-
-                <div class="daemon-item">
-                    <span class="dot dot-active"></span>
-                    <div class="daemon-info">
-                        <span class="daemon-title">Neural Speech Voice</span>
-                        <span class="mono daemon-desc">en-IN-Neerja (Azure)</span>
-                    </div>
-                </div>
-            </div>
-
-            <!-- Last Action / Tool Log -->
-            <div class="panel panel-pipeline">
-                <span class="lbl">Execution Pipeline</span>
-                <div id="steps-list" class="steps-container">
-                    <div class="step-item">
-                        <svg class="step-icon" aria-hidden="true" width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="var(--c)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                            <path d="M2 7.5 5.5 11 12 3.5"></path>
-                        </svg>
-                        <span class="step-text">Memory initialized in PostgreSQL</span>
-                    </div>
-                    <div class="step-item">
-                        <svg class="step-icon" aria-hidden="true" width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="var(--c)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                            <path d="M2 7.5 5.5 11 12 3.5"></path>
-                        </svg>
-                        <span class="step-text">Follow-up continuous voice armed</span>
                     </div>
                 </div>
             </div>

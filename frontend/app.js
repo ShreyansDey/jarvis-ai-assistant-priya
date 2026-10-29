@@ -101,7 +101,7 @@ document.addEventListener("DOMContentLoaded", () => {
         if (dockCaption) dockCaption.textContent = customCaption || captions[mode] || "";
 
         modeButtons.forEach(btn => {
-            if (btn.getAttribute("data-target-mode") === mode) {
+            if (btn.getAttribute("data-mode-indicator") === mode) {
                 btn.classList.add("on");
             } else {
                 btn.classList.remove("on");
@@ -109,13 +109,7 @@ document.addEventListener("DOMContentLoaded", () => {
         });
     }
 
-    // 4. Mode Switch Buttons
-    modeButtons.forEach(btn => {
-        btn.addEventListener("click", () => {
-            const target = btn.getAttribute("data-target-mode");
-            setMode(target);
-        });
-    });
+    // 4. Mode pills are status indicators only — Priya's engine controls them, not user clicks
 
     // 5. Mic Toggle Button
     if (micBtn) {
