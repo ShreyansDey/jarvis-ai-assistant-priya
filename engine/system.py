@@ -1,0 +1,337 @@
+import os
+import datetime
+import ctypes
+import subprocess
+
+
+def get_battery_status() -> str:
+    """Checks laptop battery level and charging status using psutil."""
+    try:
+        import psutil
+        battery = psutil.sensors_battery()
+        if battery is None:
+            return "I couldn't detect a battery. Your system appears to be connected to direct power."
+
+        percent = int(battery.percent)
+        plugged = battery.power_plugged
+        status = "plugged in and charging" if plugged else "running on battery"
+
+        if percent <= 20 and not plugged:
+            return f"Warning Shreyans, your battery is at {percent} percent and running low. Please plug in your charger."
+        return f"Your battery is at {percent} percent, and currently {status}."
+    except Exception:
+        return "Sorry Shreyans, I couldn't read the battery status right now."
+
+
+def get_system_performance() -> str:
+    """Checks current CPU usage and RAM consumption using psutil."""
+    try:
+        import psutil
+        cpu = int(psutil.cpu_percent(interval=0.5))
+        ram = int(psutil.virtual_memory().percent)
+        return f"CPU usage is at {cpu} percent, and {ram} percent of your memory is currently in use."
+    except Exception:
+        return "Sorry, I couldn't retrieve the system performance statistics."
+
+
+def take_screenshot() -> str:
+    """Captures the current desktop screen and saves it to a screenshots/ folder."""
+    try:
+        from PIL import ImageGrab
+        shots_dir = os.path.join(os.path.dirname(__file__), "..", "screenshots")
+        os.makedirs(shots_dir, exist_ok=True)
+
+        timestamp = datetime.datetime.now().strftime("%Y%m%d_%H%M%S")
+        filename = f"screenshot_{timestamp}.png"
+        filepath = os.path.join(shots_dir, filename)
+
+        try:
+            img = ImageGrab.grab(all_screens=True)
+        except Exception:
+            img = ImageGrab.grab()
+
+        img.save(filepath)
+        return "Screenshot captured and saved to your screenshots folder, Shreyans."
+    except Exception as e:
+        return f"Sorry Shreyans, I was unable to capture the screenshot right now."
+
+
+
+def lock_workstation() -> str:
+    """Instantly locks the Windows workstation (equivalent to Win + L)."""
+    try:
+        ctypes.windll.user32.LockWorkStation()
+        return "Locking your computer now."
+    except Exception:
+        return "Could not lock the computer."
+
+
+def set_volume_percentage(percent: int) -> str:
+    """Sets master system volume to an exact percentage (0 to 100) using pycaw."""
+    try:
+        from pycaw.pycaw import AudioUtilities
+        percent = max(0, min(100, int(percent)))
+        speakers = AudioUtilities.GetSpeakers()
+        speakers.EndpointVolume.SetMasterVolumeLevelScalar(percent / 100.0, None)
+        return f"Volume set to {percent} percent."
+    except Exception as e:
+        return f"Sorry Shreyans, I couldn't set the volume: {e}"
+
+
+def volume_up(steps=5) -> str:
+    """Increases master volume using Windows multimedia key events."""
+    for _ in range(steps):
+        ctypes.windll.user32.keybd_event(0xAF, 0, 0, 0)
+        ctypes.windll.user32.keybd_event(0xAF, 0, 2, 0)
+    return "Turned the volume up."
+
+
+def volume_down(steps=5) -> str:
+    """Decreases master volume using Windows multimedia key events."""
+    for _ in range(steps):
+        ctypes.windll.user32.keybd_event(0xAE, 0, 0, 0)
+        ctypes.windll.user32.keybd_event(0xAE, 0, 2, 0)
+    return "Turned the volume down."
+
+
+def toggle_mute() -> str:
+    """Mutes or unmutes the audio output."""
+    ctypes.windll.user32.keybd_event(0xAD, 0, 0, 0)
+    ctypes.windll.user32.keybd_event(0xAD, 0, 2, 0)
+    return "Toggled mute."
+
+
+# Common Windows desktop applications
+APPS = {
+    "notepad": "notepad.exe",
+    "calculator": "calc.exe",
+    "calc": "calc.exe",
+    "cmd": "cmd.exe",
+    "command prompt": "cmd.exe",
+    "terminal": "powershell.exe",
+    "powershell": "powershell.exe",
+    "explorer": "explorer.exe",
+    "file explorer": "explorer.exe",
+    "files": "explorer.exe",
+    "task manager": "taskmgr.exe",
+    "paint": "mspaint.exe",
+    "code": "code",
+    "vs code": "code",
+    "vscode": "code",
+    "chrome": "chrome",
+    "edge": "msedge",
+}
+
+
+def launch_application(command: str) -> str:
+    """Launches recognized Windows desktop programs."""
+    for name, binary in APPS.items():
+        if name in command:
+            try:
+                subprocess.Popen(binary, shell=True)
+                return f"Opening {name.title()}."
+            except Exception:
+                return f"Sorry Shreyans, I couldn't open {name}."
+    return ""
+
+
+def close_application(command: str) -> str:
+    """Terminates recognized desktop programs."""
+    for name, binary in APPS.items():
+        if name in command:
+            proc_name = binary if binary.endswith(".exe") else f"{binary}.exe"
+            try:
+                subprocess.run(f"taskkill /f /im {proc_name}", shell=True, capture_output=True)
+                return f"Closed {name.title()}."
+            except Exception:
+                return f"Could not close {name}."
+    return ""
+
+
+# ==============================================================================
+# WINDOW & DESKTOP MANAGEMENT
+# ==============================================================================
+
+def minimize_all_windows() -> str:
+    """Minimizes all open windows to show the desktop (Win + D)."""
+    try:
+        # Press Win (0x5B) + D (0x44)
+        ctypes.windll.user32.keybd_event(0x5B, 0, 0, 0)
+        ctypes.windll.user32.keybd_event(0x44, 0, 0, 0)
+        ctypes.windll.user32.keybd_event(0x44, 0, 2, 0)
+        ctypes.windll.user32.keybd_event(0x5B, 0, 2, 0)
+        return "Minimizing all windows."
+    except Exception:
+        return "Sorry Shreyans, I couldn't minimize the windows."
+
+
+def get_active_window_title() -> str:
+    """Returns the title of the currently focused foreground window."""
+    try:
+        hwnd = ctypes.windll.user32.GetForegroundWindow()
+        if not hwnd:
+            return "No active window detected."
+        length = ctypes.windll.user32.GetWindowTextLengthW(hwnd)
+        buff = ctypes.create_unicode_buffer(length + 1)
+        ctypes.windll.user32.GetWindowTextW(hwnd, buff, length + 1)
+        title = buff.value.strip()
+        if not title:
+            return "Your desktop or an unnamed window is currently active."
+        return f"You are currently viewing {title}."
+    except Exception:
+        return "I couldn't retrieve the active window."
+
+
+# ==============================================================================
+# PROCESS & RESOURCE SUPERVISION
+# ==============================================================================
+
+def get_top_processes(limit: int = 3) -> str:
+    """Finds the top memory-consuming processes currently running."""
+    try:
+        import psutil
+        procs = []
+        for p in psutil.process_iter(['name', 'memory_info']):
+            try:
+                mem_mb = p.info['memory_info'].rss / (1024 * 1024)
+                name = p.info['name']
+                if name and mem_mb > 50:
+                    procs.append((name, mem_mb))
+            except (psutil.NoSuchProcess, psutil.AccessDenied):
+                continue
+
+        # Sort descending by memory consumption
+        procs.sort(key=lambda x: x[1], reverse=True)
+        top = procs[:limit]
+
+        if not top:
+            return "Your system memory is running clear, Shreyans."
+
+        summaries = []
+        for name, mb in top:
+            clean_name = name.replace(".exe", "").title()
+            if mb >= 1024:
+                gb = round(mb / 1024, 1)
+                summaries.append(f"{clean_name} using {gb} gigabytes")
+            else:
+                summaries.append(f"{clean_name} using {int(mb)} megabytes")
+
+        result = ", and ".join(summaries)
+        return f"The top memory consumers right now are {result}."
+    except Exception as e:
+        return f"Couldn't check process list: {e}"
+
+
+def kill_process_by_name(process_name: str) -> str:
+    """Safely terminates all instances of a target process by name."""
+    try:
+        import psutil
+        clean_target = process_name.lower().replace(".exe", "").strip()
+        killed_count = 0
+
+        for p in psutil.process_iter(['name']):
+            try:
+                p_name = p.info['name'].lower()
+                if clean_target in p_name:
+                    p.terminate()
+                    killed_count += 1
+            except (psutil.NoSuchProcess, psutil.AccessDenied):
+                continue
+
+        if killed_count > 0:
+            return f"Closed {killed_count} instance of {clean_target.title()} for you."
+        return f"I couldn't find any active process named {clean_target}."
+    except Exception as e:
+        return f"Failed to close process: {e}"
+
+
+# ==============================================================================
+# FILE SYSTEM EXPLORATION & AUTO-ORGANIZER
+# ==============================================================================
+
+DOWNLOADS_DIR = os.path.join(os.path.expanduser("~"), "Downloads")
+
+FILE_CATEGORIES = {
+    "Images": [".png", ".jpg", ".jpeg", ".gif", ".webp", ".svg", ".bmp", ".ico"],
+    "Documents": [".pdf", ".docx", ".doc", ".xlsx", ".pptx", ".txt", ".csv", ".rtf"],
+    "Installers": [".exe", ".msi", ".iso", ".bat"],
+    "Code": [".py", ".c", ".cpp", ".java", ".js", ".html", ".css", ".json", ".sql", ".ts"],
+    "Archives": [".zip", ".rar", ".7z", ".tar", ".gz"],
+    "Media": [".mp3", ".wav", ".mp4", ".mkv", ".avi", ".mov", ".flac"],
+}
+
+
+def organize_downloads() -> str:
+    """Automatically categorizes and organizes files in the user's Downloads folder."""
+    if not os.path.exists(DOWNLOADS_DIR):
+        return "I couldn't locate your Downloads folder, Shreyans."
+
+    moved_count = 0
+    categories_used = set()
+
+    try:
+        for item in os.listdir(DOWNLOADS_DIR):
+            item_path = os.path.join(DOWNLOADS_DIR, item)
+
+            # Skip directories
+            if os.path.isdir(item_path):
+                continue
+
+            _, ext = os.path.splitext(item)
+            ext = ext.lower()
+
+            target_folder = "Others"
+            for category, extensions in FILE_CATEGORIES.items():
+                if ext in extensions:
+                    target_folder = category
+                    break
+
+            category_path = os.path.join(DOWNLOADS_DIR, target_folder)
+            os.makedirs(category_path, exist_ok=True)
+
+            dest_path = os.path.join(category_path, item)
+            # Avoid overwriting existing files
+            if not os.path.exists(dest_path):
+                os.rename(item_path, dest_path)
+                moved_count += 1
+                categories_used.add(target_folder)
+
+        if moved_count == 0:
+            return "Your Downloads folder is already clean and organized, Shreyans!"
+
+        cats_str = ", ".join(sorted(categories_used))
+        return f"Done! I organized {moved_count} files in your Downloads folder into {cats_str}."
+
+    except Exception as e:
+        return f"Sorry Shreyans, encountered an issue organizing downloads: {e}"
+
+
+def search_files(query: str, search_root: str = r"D:\Shaan", max_results: int = 5) -> str:
+    """Searches for files matching a query across specified directories."""
+    clean_query = query.lower().strip()
+    if not os.path.exists(search_root):
+        search_root = os.path.expanduser("~")
+
+    matches = []
+    try:
+        for root, dirs, files in os.walk(search_root):
+            # Skip hidden and cache folders
+            dirs[:] = [d for d in dirs if not d.startswith(".") and d not in ["node_modules", "__pycache__", ".git", "venv", ".venv"]]
+
+            for file in files:
+                if clean_query in file.lower():
+                    matches.append(os.path.join(root, file))
+                    if len(matches) >= max_results:
+                        break
+            if len(matches) >= max_results:
+                break
+
+        if not matches:
+            return f"I searched in your directory, but couldn't find any files matching '{query}', Shreyans."
+
+        file_names = [os.path.basename(m) for m in matches]
+        result_speech = ", ".join(file_names)
+        return f"I found {len(matches)} matching files: {result_speech}."
+
+    except Exception as e:
+        return f"Error while searching for files: {e}"
