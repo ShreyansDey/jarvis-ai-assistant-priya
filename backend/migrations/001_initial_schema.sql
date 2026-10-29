@@ -41,3 +41,4 @@ CREATE TABLE IF NOT EXISTS episodic_memories (
 
 CREATE INDEX IF NOT EXISTS idx_memory_subject ON episodic_memories(subject);
 CREATE INDEX IF NOT EXISTS idx_memory_category ON episodic_memories(category);
+

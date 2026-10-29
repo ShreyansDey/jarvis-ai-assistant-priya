@@ -16,3 +16,4 @@ CREATE TABLE IF NOT EXISTS priya_mood (
 INSERT INTO priya_mood (id, current_mood, affection, patience, mood_reason)
 VALUES (1, 'caring', 50, 85, 'Ready to work together.')
 ON CONFLICT (id) DO NOTHING;
+

@@ -7,6 +7,7 @@ import sys
 import json
 import asyncio
 from typing import List
+from contextlib import asynccontextmanager
 import psutil
 from fastapi import FastAPI, WebSocket, WebSocketDisconnect
 from fastapi.middleware.cors import CORSMiddleware
@@ -14,27 +15,16 @@ from fastapi.staticfiles import StaticFiles
 from fastapi.responses import FileResponse
 from pydantic import BaseModel
 
-# Ensure backend root is in sys.path
+# Ensure backend root and project root are in sys.path
 backend_dir = os.path.dirname(os.path.abspath(__file__))
-if backend_dir not in sys.path:
-    sys.path.insert(0, backend_dir)
+project_root = os.path.dirname(backend_dir)
+for p in (backend_dir, project_root):
+    if p not in sys.path:
+        sys.path.insert(0, p)
 
 from engine.commands import process_command
 from engine.mood import get_current_mood
 from engine.memory import recall_memories
-
-app = FastAPI(title="Priya AI Assistant HUD Server")
-
-# Allow CORS for local dev
-app.add_middleware(
-    CORSMiddleware,
-    allow_origins=["*"],
-    allow_credentials=True,
-    allow_methods=["*"],
-    allow_headers=["*"],
-)
-
-frontend_dir = os.path.join(os.path.dirname(backend_dir), "frontend")
 
 # WebSocket Connection Manager
 class ConnectionManager:
@@ -79,9 +69,24 @@ async def metrics_worker():
             pass
         await asyncio.sleep(2)
 
-@app.on_event("startup")
-async def startup_event():
-    asyncio.create_task(metrics_worker())
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    worker_task = asyncio.create_task(metrics_worker())
+    yield
+    worker_task.cancel()
+
+app = FastAPI(title="Priya AI Assistant HUD Server", lifespan=lifespan)
+
+# Allow CORS for local dev
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["*"],
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
+
+frontend_dir = os.path.join(project_root, "frontend")
 
 # Command Request Schema
 class CommandRequest(BaseModel):
@@ -157,4 +162,5 @@ if os.path.exists(frontend_dir):
 if __name__ == "__main__":
     import uvicorn
     print("\n🌐 [Priya HUD]: Launching FastAPI server on http://localhost:8000")
-    uvicorn.run("backend.server:app", host="0.0.0.0", port=8000, reload=False)
+    uvicorn.run(app, host="0.0.0.0", port=8000)
+
