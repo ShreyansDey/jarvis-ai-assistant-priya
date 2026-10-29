@@ -14,7 +14,7 @@ from backend.engine.orchestrator import start_priya
 
 if __name__ == "__main__":
     if sys.platform == "win32":
-        try:
+        try:  
             sys.stdout.reconfigure(encoding="utf-8")
         except Exception:
             pass

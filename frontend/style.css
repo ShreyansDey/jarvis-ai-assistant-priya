@@ -198,7 +198,7 @@ body {
 .eg {
     position: absolute;
     border-radius: 50%;
-    background: radial-gradient(circle, color-mix(in srgb, var(--c) 55%, transparent) 0, transparent 70%);
+    background: radial-gradient(circle, rgba(91, 245, 160, 0.55) 0, transparent 70%);
     mix-blend-mode: screen;
     pointer-events: none;
     animation: gpulse 3.4s ease-in-out infinite;
@@ -225,7 +225,7 @@ body {
     width: 17.08%;
     height: 30.4%;
     border-radius: 50%;
-    background: radial-gradient(circle, color-mix(in srgb, var(--c) 65%, transparent) 0, transparent 68%);
+    background: radial-gradient(circle, rgba(91, 245, 160, 0.65) 0, transparent 68%);
     mix-blend-mode: screen;
     pointer-events: none;
     animation: gpulse 3s ease-in-out infinite;
@@ -483,7 +483,6 @@ header {
     padding: 0 16px;
     border-radius: 999px;
     border: 1px solid rgba(130, 255, 200, 0.4);
-    border: 1px solid color-mix(in srgb, var(--c) 55%, transparent);
     background: rgba(4, 20, 22, 0.65);
     font-size: 12px;
     letter-spacing: .16em;
@@ -552,7 +551,6 @@ header {
     padding: 12px 22px 12px 14px;
     border-radius: 999px;
     border: 1px solid rgba(130, 255, 200, 0.4);
-    border: 1px solid color-mix(in srgb, var(--c) 40%, transparent);
     background: rgba(4, 20, 22, 0.85);
     -webkit-backdrop-filter: blur(16px);
     backdrop-filter: blur(16px);
@@ -590,7 +588,6 @@ header {
     justify-content: center;
     color: var(--c);
     background: rgba(91, 245, 160, 0.14);
-    background: color-mix(in srgb, var(--c) 14%, transparent);
     border: 1.5px solid var(--c);
     cursor: pointer;
     padding: 0;
@@ -604,7 +601,6 @@ header {
 .nx[data-mode="listening"] .mic {
     animation: micpulse 1.6s ease-out infinite;
     background: rgba(91, 245, 160, 0.28);
-    background: color-mix(in srgb, var(--c) 28%, transparent);
 }
 
 /* Metrics & Progress Bars */
@@ -755,9 +751,7 @@ header {
     padding: 10px 14px;
     border-radius: 16px 16px 4px 16px;
     background: rgba(91, 245, 160, 0.16);
-    background: color-mix(in srgb, var(--c) 16%, transparent);
     border: 1px solid rgba(130, 255, 200, 0.4);
-    border: 1px solid color-mix(in srgb, var(--c) 40%, transparent);
     color: #FFFFFF;
     line-height: 1.45;
     font-size: 14px;
@@ -799,7 +793,6 @@ header {
     outline: none;
     border-color: var(--c);
     box-shadow: 0 0 10px rgba(91, 245, 160, 0.25);
-    box-shadow: 0 0 10px color-mix(in srgb, var(--c) 25%, transparent);
 }
 
 .send {
@@ -851,7 +844,7 @@ header {
 @keyframes talk { 0%, 100% { transform: scaleY(0.15); } 20% { transform: scaleY(0.9); } 40% { transform: scaleY(0.35); } 60% { transform: scaleY(1); } 80% { transform: scaleY(0.5); } }
 @keyframes gpulse { 0%, 100% { opacity: calc(var(--k) * 0.55); } 50% { opacity: var(--k); } }
 @keyframes pulse { 0%, 100% { opacity: 0.5; } 50% { opacity: 1; } }
-@keyframes micpulse { 0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--c) 55%, transparent); } 100% { box-shadow: 0 0 0 22px transparent; } }
+@keyframes micpulse { 0% { box-shadow: 0 0 0 0 rgba(91, 245, 160, 0.55); } 100% { box-shadow: 0 0 0 22px transparent; } }
 @keyframes ffloat { 0% { transform: translate(0, 0) scale(0.6); opacity: 0; } 20% { opacity: 0.95; } 50% { transform: translate(14px, -40px) scale(1); } 80% { opacity: 0.8; } 100% { transform: translate(-8px, -90px) scale(0.7); opacity: 0; } }
 @keyframes flap { from { transform: scaleX(1); } to { transform: scaleX(0.22); } }
 @keyframes fly1 { 0%, 100% { transform: translate(0, 0) rotate(-8deg); } 25% { transform: translate(300%, -200%) rotate(10deg); } 50% { transform: translate(600%, 60%) rotate(-6deg); } 75% { transform: translate(250%, 260%) rotate(12deg); } }
@@ -882,7 +875,6 @@ header {
         transform: none;
         width: auto;
     }
-}
 
 .fill-pat { width: 85%; }
 
@@ -909,9 +901,7 @@ header {
     padding: 10px 14px;
     border-radius: 8px;
     background: rgba(91, 245, 160, 0.1);
-    background: color-mix(in srgb, var(--c) 10%, transparent);
     border: 1px solid rgba(130, 255, 200, 0.4);
-    border: 1px solid color-mix(in srgb, var(--c) 40%, transparent);
     color: var(--c);
     font-size: 13px;
     line-height: 1.4;
