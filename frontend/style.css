@@ -257,15 +257,12 @@ body {
 .mo {
     transform-box: view-box;
     transform-origin: 30px 7px;
-    transform: scaleY(0.12);
+    transform: scaleY(0.12) scaleX(1);
+    transition: transform 0.08s ease-out;
 }
 
 .nx[data-mode="speaking"] .mouth {
     opacity: 1;
-}
-
-.nx[data-mode="speaking"] .mo {
-    animation: talk 0.5s ease-in-out infinite;
 }
 
 .vig {

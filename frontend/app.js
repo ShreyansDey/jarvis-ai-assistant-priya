@@ -1,6 +1,6 @@
 /**
  * Priya Autonomous AI Assistant HUD
- * Pure Vanilla JavaScript Client Application
+ * Pure Vanilla JavaScript Client Application with Synchronized Lip-Sync & Mutual Exclusion
  */
 
 // Node.js CLI guard: If executed directly via `node app.js`, exit cleanly with guidance
@@ -21,6 +21,7 @@ document.addEventListener("DOMContentLoaded", () => {
     const micBtn = document.getElementById("mic-toggle-btn");
     const firefliesContainer = document.getElementById("fireflies-container");
     const modeButtons = document.querySelectorAll(".modebtn");
+    const mouthEl = document.querySelector(".mo");
 
     // Live Metrics Elements
     const cpuVal = document.getElementById("cpu-val");
@@ -35,9 +36,13 @@ document.addEventListener("DOMContentLoaded", () => {
     const moodReason = document.getElementById("mood-reason");
 
     let currentMode = "idle";
+    let isPriyaSpeaking = false;
     let ws = null;
     let wsAttempts = 0;
     const MAX_WS_ATTEMPTS = 5;
+
+    // Lip-sync timing controller
+    let lipSyncTimer = null;
 
     const captions = {
         idle: 'Say "Hey Priya" to speak.',
@@ -89,7 +94,77 @@ document.addEventListener("DOMContentLoaded", () => {
         clockEl.textContent = `${dayStr} ${dateNum} ${monthStr} · ${timeStr}`;
     }
 
-    // 3. Set UI Mode (idle, listening, thinking, speaking)
+    // 3. Realistic Dynamic Syllable Lip-Sync Engine
+    function startLipSync(spokenText) {
+        stopLipSync();
+        if (!mouthEl) return;
+
+        const cleanText = (spokenText || "").replace(/^Priya:\s*/i, "").trim();
+        const words = cleanText.split(/\s+/).filter(Boolean);
+        if (!words.length) return;
+
+        let wordIndex = 0;
+        let step = 0;
+
+        function animateViseme() {
+            if (currentMode !== "speaking") {
+                stopLipSync();
+                return;
+            }
+
+            const currentWord = words[wordIndex % words.length] || "a";
+            let scaleY = 0.12;
+            let scaleX = 1.0;
+            let duration = 90;
+
+            if (step % 2 === 0) {
+                // Syllable peak opening
+                const hasWideVowel = /[aouAOU]/.test(currentWord);
+                const hasTightVowel = /[eiEI]/.test(currentWord);
+
+                if (hasWideVowel) {
+                    scaleY = 0.78 + Math.random() * 0.22;
+                    scaleX = 1.05 + Math.random() * 0.06;
+                } else if (hasTightVowel) {
+                    scaleY = 0.52 + Math.random() * 0.18;
+                    scaleX = 1.09 + Math.random() * 0.05;
+                } else {
+                    scaleY = 0.44 + Math.random() * 0.25;
+                    scaleX = 1.01;
+                }
+                duration = 90 + Math.floor(Math.random() * 50);
+            } else {
+                // Syllable closure / consonant
+                scaleY = 0.12 + Math.random() * 0.12;
+                scaleX = 0.97 + Math.random() * 0.04;
+                duration = 60 + Math.floor(Math.random() * 35);
+
+                // Word boundary pause
+                if (step % 4 === 3) {
+                    wordIndex++;
+                    duration += 60;
+                }
+            }
+
+            mouthEl.style.transform = `scaleY(${scaleY.toFixed(2)}) scaleX(${scaleX.toFixed(2)})`;
+            step++;
+            lipSyncTimer = setTimeout(animateViseme, duration);
+        }
+
+        animateViseme();
+    }
+
+    function stopLipSync() {
+        if (lipSyncTimer) {
+            clearTimeout(lipSyncTimer);
+            lipSyncTimer = null;
+        }
+        if (mouthEl) {
+            mouthEl.style.transform = "scaleY(0.12) scaleX(1)";
+        }
+    }
+
+    // 4. Set UI Mode (idle, listening, thinking, speaking)
     function setMode(mode, customCaption = "") {
         currentMode = mode;
         if (app) app.setAttribute("data-mode", mode);
@@ -104,11 +179,32 @@ document.addEventListener("DOMContentLoaded", () => {
                 btn.classList.remove("on");
             }
         });
+
+        // Strict Mutual Exclusion: Lock mic button while Priya is speaking
+        if (mode === "speaking") {
+            isPriyaSpeaking = true;
+            if (recognition && isRecognizing) {
+                try { recognition.abort(); } catch (_) {}
+                isRecognizing = false;
+            }
+            if (micBtn) {
+                micBtn.style.pointerEvents = "none";
+                micBtn.style.opacity = "0.45";
+                micBtn.style.cursor = "not-allowed";
+            }
+            startLipSync(customCaption);
+        } else {
+            isPriyaSpeaking = false;
+            stopLipSync();
+            if (micBtn) {
+                micBtn.style.pointerEvents = "auto";
+                micBtn.style.opacity = "1";
+                micBtn.style.cursor = "pointer";
+            }
+        }
     }
 
-    // 4. Mode pills are visual status indicators only — Priya's engine controls them
-
-    // 5. Browser Speech Recognition & Mic Toggle
+    // 5. Browser Speech Recognition & Mic Toggle (Half-Duplex)
     let recognition = null;
     let isRecognizing = false;
 
@@ -126,6 +222,9 @@ document.addEventListener("DOMContentLoaded", () => {
         };
 
         recognition.onresult = (event) => {
+            // Ignore any results if Priya started speaking
+            if (isPriyaSpeaking) return;
+
             let interim = "";
             let final = "";
 
@@ -165,8 +264,8 @@ document.addEventListener("DOMContentLoaded", () => {
         recognition.onerror = (event) => {
             console.warn("[Priya Mic]: Speech recognition event:", event.error);
             isRecognizing = false;
-            if (event.error !== "no-speech") {
-                setMode("idle", `Mic: ${event.error}. Say "Hey Priya" or click mic.`);
+            if (event.error !== "no-speech" && event.error !== "aborted") {
+                setMode("idle", `Mic: ${event.error}. Click mic to retry.`);
             } else {
                 setMode("idle", 'Say "Hey Priya" to speak.');
             }
@@ -182,6 +281,11 @@ document.addEventListener("DOMContentLoaded", () => {
 
     if (micBtn) {
         micBtn.addEventListener("click", () => {
+            // Mutual exclusion: Prevent user speaking over Priya
+            if (isPriyaSpeaking) {
+                return;
+            }
+
             if (recognition) {
                 if (isRecognizing) {
                     try { recognition.stop(); } catch (_) {}
@@ -194,11 +298,10 @@ document.addEventListener("DOMContentLoaded", () => {
                         try { recognition.stop(); } catch (_) {}
                         setTimeout(() => {
                             try { recognition.start(); } catch (_) {}
-                        }, 200);
+                        }, 180);
                     }
                 }
             } else {
-                // If browser lacks Web Speech API, trigger backend PC mic
                 if (ws && ws.readyState === WebSocket.OPEN) {
                     ws.send(JSON.stringify({ type: "wake_up" }));
                 }

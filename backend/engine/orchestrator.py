@@ -1,8 +1,9 @@
 import sys
 import re
+import time
 import random
 import speech_recognition as sr
-from engine.audio import speak, get_microphone
+from engine.audio import speak, get_microphone, is_speaking
 from engine.commands import process_command
 from libraries.wakewords import WAKE_WORDS
 from engine.project_architect import is_in_project_mode, is_in_interactive_program_mode
@@ -51,11 +52,16 @@ def start_priya():
     is_awake = False
 
     while True:
+        # Strict Half-Duplex: Pause listening while Priya is speaking so her own voice doesn't loop back
+        if is_speaking():
+            time.sleep(0.2)
+            continue
+
         with get_microphone() as source:
             if not is_awake:
                 print("\nListening for wake word.....", flush=True)
                 _notify("idle", "Standing by. Say 'Hey Priya' to speak.")
-                r.pause_threshold = 1
+                r.pause_threshold = 1.0
                 try:
                     audio = r.listen(source)  # Waits indefinitely for wake word
                 except Exception:
@@ -63,10 +69,11 @@ def start_priya():
             else:
                 print("\nListening for your command (follow-up mode).....", flush=True)
                 _notify("listening", "Listening to your voice...")
-                r.pause_threshold = 0.8
+                # Allow a natural 1.3s speech pause so Priya doesn't interrupt mid-sentence
+                r.pause_threshold = 1.3
                 try:
-                    # Give 7 seconds of silence for follow-up before returning to standby
-                    audio = r.listen(source, timeout=7, phrase_time_limit=12)
+                    # Give 8 seconds of silence for follow-up before returning to standby
+                    audio = r.listen(source, timeout=8, phrase_time_limit=15)
                 except sr.WaitTimeoutError:
                     print("\n[Follow-up timeout] Returning to standby.", flush=True)
                     is_awake = False

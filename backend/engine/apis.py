@@ -126,7 +126,8 @@ def ask_gemini(prompt: str) -> str:
 
     # 1. Background memory extraction
     try:
-        auto_extract_and_remember_facts(prompt)
+        import threading
+        threading.Thread(target=auto_extract_and_remember_facts, args=(prompt,), daemon=True).start()
     except Exception:
         pass
 
