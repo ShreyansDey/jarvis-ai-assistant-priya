@@ -41,8 +41,12 @@ def start_priya():
         print(f"Database startup notice: {e}")
 
     r = sr.Recognizer()
-    r.energy_threshold = 200
-    r.dynamic_energy_threshold = False
+    r.dynamic_energy_threshold = True
+    try:
+        with get_microphone() as source:
+            r.adjust_for_ambient_noise(source, duration=0.8)
+    except Exception:
+        pass
 
     is_awake = False
 

@@ -6,7 +6,7 @@
 // Node.js CLI guard: If executed directly via `node app.js`, exit cleanly with guidance
 if (typeof window === "undefined" || typeof document === "undefined") {
     console.log("ℹ️ [Priya UI]: 'app.js' is a client-side browser script for frontend/index.html.");
-    console.log("👉 To view the UI, open 'frontend/index.html' in your browser (or run 'python backend/server.py').");
+    console.log("👉 To view the UI, open 'frontend/index.html' in your browser (or run 'python main.py').");
     if (typeof process !== "undefined" && process.exit) {
         process.exit(0);
     }
@@ -33,9 +33,6 @@ document.addEventListener("DOMContentLoaded", () => {
     const patBar = document.getElementById("pat-bar");
     const moodPill = document.getElementById("mood-pill");
     const moodReason = document.getElementById("mood-reason");
-    const voiceHeard = document.getElementById("voice-heard");
-    const voiceSpoken = document.getElementById("voice-spoken");
-    const memoryList = document.getElementById("memory-list");
 
     let currentMode = "idle";
     let ws = null;
@@ -109,23 +106,108 @@ document.addEventListener("DOMContentLoaded", () => {
         });
     }
 
-    // 4. Mode pills are status indicators only — Priya's engine controls them, not user clicks
+    // 4. Mode pills are visual status indicators only — Priya's engine controls them
 
-    // 5. Mic Toggle Button
+    // 5. Browser Speech Recognition & Mic Toggle
+    let recognition = null;
+    let isRecognizing = false;
+
+    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+
+    if (SpeechRecognition) {
+        recognition = new SpeechRecognition();
+        recognition.continuous = false;
+        recognition.interimResults = true;
+        recognition.lang = "en-US";
+
+        recognition.onstart = () => {
+            isRecognizing = true;
+            setMode("listening", "Listening to you... Speak now");
+        };
+
+        recognition.onresult = (event) => {
+            let interim = "";
+            let final = "";
+
+            for (let i = event.resultIndex; i < event.results.length; ++i) {
+                if (event.results[i].isFinal) {
+                    final += event.results[i][0].transcript;
+                } else {
+                    interim += event.results[i][0].transcript;
+                }
+            }
+
+            const currentSpoken = (final || interim).trim();
+            if (currentSpoken && dockCaption) {
+                dockCaption.textContent = `"${currentSpoken}"`;
+            }
+
+            if (final.trim()) {
+                const cmd = final.trim();
+                setMode("thinking", `Thinking: "${cmd}"`);
+                isRecognizing = false;
+
+                if (ws && ws.readyState === WebSocket.OPEN) {
+                    ws.send(JSON.stringify({ type: "user_command", command: cmd }));
+                } else {
+                    const apiBase = (window.location.origin && window.location.origin.startsWith("http"))
+                        ? window.location.origin
+                        : "http://localhost:8000";
+                    fetch(`${apiBase}/api/command`, {
+                        method: "POST",
+                        headers: { "Content-Type": "application/json" },
+                        body: JSON.stringify({ command: cmd })
+                    }).catch(() => {});
+                }
+            }
+        };
+
+        recognition.onerror = (event) => {
+            console.warn("[Priya Mic]: Speech recognition event:", event.error);
+            isRecognizing = false;
+            if (event.error !== "no-speech") {
+                setMode("idle", `Mic: ${event.error}. Say "Hey Priya" or click mic.`);
+            } else {
+                setMode("idle", 'Say "Hey Priya" to speak.');
+            }
+        };
+
+        recognition.onend = () => {
+            isRecognizing = false;
+            if (currentMode === "listening") {
+                setMode("idle", 'Say "Hey Priya" to speak.');
+            }
+        };
+    }
+
     if (micBtn) {
         micBtn.addEventListener("click", () => {
-            if (currentMode === "listening") {
-                setMode("idle");
+            if (recognition) {
+                if (isRecognizing) {
+                    try { recognition.stop(); } catch (_) {}
+                    isRecognizing = false;
+                    setMode("idle", 'Say "Hey Priya" to speak.');
+                } else {
+                    try {
+                        recognition.start();
+                    } catch (e) {
+                        try { recognition.stop(); } catch (_) {}
+                        setTimeout(() => {
+                            try { recognition.start(); } catch (_) {}
+                        }, 200);
+                    }
+                }
             } else {
-                setMode("listening");
+                // If browser lacks Web Speech API, trigger backend PC mic
                 if (ws && ws.readyState === WebSocket.OPEN) {
                     ws.send(JSON.stringify({ type: "wake_up" }));
                 }
+                setMode("listening", "Listening to PC microphone...");
             }
         });
     }
 
-    // 6. Fetch Initial Status & Memory from PostgreSQL
+    // 6. Fetch Initial Status from Backend
     async function fetchInitialStatus() {
         try {
             const apiBase = (window.location.origin && window.location.origin.startsWith("http"))
@@ -158,20 +240,10 @@ document.addEventListener("DOMContentLoaded", () => {
                 ramVal.textContent = `${data.ram}%`;
                 ramBar.style.width = `${data.ram}%`;
             }
-
-            if (data.memories && data.memories.length > 0 && memoryList) {
-                memoryList.innerHTML = "";
-                data.memories.slice(0, 5).forEach(m => {
-                    const item = document.createElement("div");
-                    item.className = "step-item";
-                    item.innerHTML = `<span class="dot dot-active"></span><span class="step-text">${m.predicate.replace(/_/g, ' ')}: <strong>${m.object}</strong></span>`;
-                    memoryList.appendChild(item);
-                });
-            }
         } catch (_) {}
     }
 
-    // 7. WebSocket Connection
+    // 7. WebSocket Connection for Real-Time Sync
     function connectWebSocket() {
         if (wsAttempts >= MAX_WS_ATTEMPTS) return;
         wsAttempts++;
@@ -192,12 +264,6 @@ document.addEventListener("DOMContentLoaded", () => {
 
                     if (msg.type === "state_change") {
                         setMode(msg.mode, msg.caption);
-                        if (msg.metadata && msg.metadata.heard && voiceHeard) {
-                            voiceHeard.textContent = msg.metadata.heard;
-                        }
-                        if (msg.mode === "speaking" && voiceSpoken && msg.caption) {
-                            voiceSpoken.textContent = msg.caption.replace(/^Priya:\s*/i, "");
-                        }
                     } else if (msg.type === "metrics") {
                         if (msg.cpu !== undefined && cpuVal && cpuBar) {
                             cpuVal.textContent = `${msg.cpu}%`;

@@ -133,6 +133,7 @@ async def execute_command(req: CommandRequest):
     if not cmd:
         return {"status": "error", "reply": "Empty command"}
 
+    broadcast_state("thinking", f'Thinking: "{cmd}"', {"heard": cmd})
     import threading
     from engine.commands import process_command
     threading.Thread(target=process_command, args=(cmd,), daemon=True).start()
@@ -180,15 +181,33 @@ async def websocket_endpoint(websocket: WebSocket):
                 msg = json.loads(data)
                 if msg.get("type") == "wake_up":
                     import threading
-                    from engine.audio import speak
-                    threading.Thread(
-                        target=speak,
-                        args=("I'm listening! What can I orchestrate for you?",),
-                        daemon=True
-                    ).start()
+                    from engine.audio import speak, get_microphone
+                    from engine.commands import process_command
+                    import speech_recognition as sr
+
+                    def listen_and_process():
+                        speak("I'm listening! What can I do for you?")
+                        broadcast_state("listening", "Listening to your voice...")
+                        r = sr.Recognizer()
+                        r.dynamic_energy_threshold = True
+                        try:
+                            with get_microphone() as source:
+                                r.adjust_for_ambient_noise(source, duration=0.5)
+                                audio = r.listen(source, timeout=8, phrase_time_limit=10)
+                                broadcast_state("thinking", "Processing speech...")
+                                text = r.recognize_google(audio).lower()
+                                broadcast_state("thinking", f'Heard: "{text}"', {"heard": text})
+                                process_command(text)
+                        except Exception as e:
+                            print(f"Mic error: {e}")
+                            broadcast_state("idle", 'Say "Hey Priya" to speak.')
+
+                    threading.Thread(target=listen_and_process, daemon=True).start()
+
                 elif msg.get("type") == "user_command":
-                    cmd = msg.get("command", "")
+                    cmd = msg.get("command", "").strip()
                     if cmd:
+                        broadcast_state("thinking", f'Thinking: "{cmd}"', {"heard": cmd})
                         import threading
                         from engine.commands import process_command
                         threading.Thread(target=process_command, args=(cmd,), daemon=True).start()
