@@ -1,0 +1,419 @@
+import os
+import re
+import json
+import requests
+from dotenv import load_dotenv
+
+# Load environment variables from .env file
+load_dotenv()
+GEMINI_API_KEY = os.getenv("GEMINI_API_KEY")
+
+
+def get_weather(city="Kolkata"):
+    """Fetches live weather from Open-Meteo (No API key needed)."""
+    try:
+        # 1. Convert City Name to Coordinates (Latitude & Longitude)
+        geo_url = f"https://geocoding-api.open-meteo.com/v1/search?name={city}&count=1"
+        geo_data = requests.get(geo_url).json()
+
+        if not geo_data.get("results"):
+            return f"Sorry Shreyans, I couldn't find the location for {city}."
+
+        lat = geo_data["results"][0]["latitude"]
+        lon = geo_data["results"][0]["longitude"]
+        city_name = geo_data["results"][0]["name"]
+
+        # 2. Fetch live temperature and humidity
+        weather_url = f"https://api.open-meteo.com/v1/forecast?latitude={lat}&longitude={lon}&current=temperature_2m,relative_humidity_2m"
+        w_data = requests.get(weather_url).json()
+
+        temp = w_data["current"]["temperature_2m"]
+        humidity = w_data["current"]["relative_humidity_2m"]
+
+        return f"The current temperature in {city_name} is {temp} degrees Celsius, with {humidity} percent humidity."
+
+    except Exception:
+        return "Sorry, I am having trouble connecting to the weather service right now."
+
+
+def ask_gemini(prompt: str) -> str:
+    """Sends a question to Google Gemini and returns a concise, conversational answer."""
+    if not GEMINI_API_KEY:
+        return "I need a Gemini API key in my .env file to answer that question."
+
+    # Using Google's active gemini-3.5-flash-lite endpoint
+    url = f"https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key={GEMINI_API_KEY}"
+
+    system_instruction = (
+        "You are Priya, a helpful and warm personal voice assistant for Shreyans. "
+        "Keep your answers short, conversational, and natural (1 to 2 sentences max). "
+        "Do not use markdown formatting like asterisks, tables, emojis, or bullet points, "
+        "as your output will be read aloud by speech synthesis."
+    )
+
+    payload = {
+        "contents": [
+            {
+                "parts": [
+                    {"text": f"{system_instruction}\n\nUser asked: {prompt}"}
+                ]
+            }
+        ]
+    }
+
+    try:
+        response = requests.post(url, json=payload, timeout=25)
+        if response.status_code == 200:
+            data = response.json()
+            return data["candidates"][0]["content"]["parts"][0]["text"].strip()
+        else:
+            print(f"Gemini API Error {response.status_code}: {response.text}")
+            return "Sorry, I am having trouble connecting to my AI brain right now."
+    except requests.exceptions.Timeout:
+        print("Gemini API call timed out after 25s")
+        return "Sorry Shreyans, the AI response took a bit too long to connect. Please try again."
+    except Exception as e:
+        print(f"Gemini connection error: {e}")
+        return "Sorry, I couldn't reach the AI servers."
+
+
+def dispatch_autonomous_intent(user_command: str) -> dict:
+    """Uses Gemini to convert ANY natural spoken utterance (English, Hindi, Bengali)
+    into structured PC actions or conversational replies."""
+    default_res = {"action": "chat", "params": {}, "speech": ""}
+    if not GEMINI_API_KEY:
+        return default_res
+
+    url = f"https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key={GEMINI_API_KEY}"
+    instruction = (
+        "You are Priya, the autonomous AI companion and system orchestrator for Shreyans Dey.\n"
+        "Your task: Given a user's natural spoken input (which may be in English, Hindi, Bengali, or a blend), "
+        "determine whether the user wants to execute a PC/system action OR simply chat/ask a question.\n\n"
+        "SUPPORTED SYSTEM ACTIONS:\n"
+        "- 'organize_downloads': Clean up/sort files in the Downloads folder into categories.\n"
+        "- 'minimize_all_windows': Show desktop, minimize windows, hide screens.\n"
+        "- 'get_active_window': Check what window is currently in focus.\n"
+        "- 'get_top_processes': Check what apps or processes are eating up RAM or CPU.\n"
+        "- 'kill_process': Close or terminate a specific process (param: 'process_name').\n"
+        "- 'search_files': Search for files or code across drives (param: 'query').\n"
+        "- 'take_screenshot': Capture desktop screenshot.\n"
+        "- 'lock_pc': Lock the workstation.\n"
+        "- 'set_volume': Adjust master volume percentage (param: 'percent' 0-100).\n"
+        "- 'get_battery': Check battery status and charging.\n"
+        "- 'get_system_perf': Check CPU and RAM utilization.\n"
+        "- 'create_project': User wants to build, code, or create a project/app/script (param: 'request').\n"
+        "- 'weather': Check weather forecast (param: 'city').\n"
+        "- 'chat': General conversation, advice, banter, or questions without system actions.\n\n"
+        "Return a JSON object conforming strictly to this schema:\n"
+        "{\n"
+        '  "action": "one of the action names above",\n'
+        '  "params": { ... relevant parameters or empty ... },\n'
+        '  "speech": "If action is chat, provide a warm, concise 1-2 sentence response without markdown. If action is an OS command, you can leave speech empty or provide a quick acknowledgement."\n'
+        "}"
+    )
+
+    payload = {
+        "contents": [{"parts": [{"text": f"{instruction}\n\nUser command: \"{user_command}\""}]}],
+        "generationConfig": {"responseMimeType": "application/json"}
+    }
+    try:
+        response = requests.post(url, json=payload, timeout=8)
+        if response.status_code == 200:
+            return json.loads(response.json()["candidates"][0]["content"]["parts"][0]["text"])
+    except Exception as e:
+        print(f"Autonomous intent error: {e}")
+
+    return default_res
+
+
+def explain_error_root_cause(raw_error: str) -> str:
+    """Uses Gemini (with local fallback) to explain an error root-cause in 1 friendly sentence with zero file paths."""
+    err_lower = raw_error.lower()
+    fallback_reason = "an unexpected error occurred."
+    if "timed out" in err_lower:
+        fallback_reason = "the program paused or took too long waiting for keyboard input."
+    elif "permission" in err_lower or "access is denied" in err_lower:
+        fallback_reason = "Windows denied permission to access or write files in that folder."
+    elif "no module named" in err_lower:
+        pkg = re.findall(r"no module named ['\"]?([a-zA-Z0-9_\-]+)", err_lower)
+        if pkg:
+            fallback_reason = f"the required Python library {pkg[0]} is not installed."
+        else:
+            fallback_reason = "a required Python library is not installed."
+    elif "syntaxerror" in err_lower:
+        fallback_reason = "there was a syntax error in the code."
+    elif "json" in err_lower:
+        fallback_reason = "the project blueprint formatting was slightly corrupted."
+
+    if not GEMINI_API_KEY:
+        return f"Sir, {fallback_reason}"
+
+    url = f"https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key={GEMINI_API_KEY}"
+    prompt = (
+        "You are Priya, a polite and warm voice assistant for Shreyans (Sir). "
+        "A program or system task produced this error:\n"
+        f"\"{raw_error}\"\n\n"
+        "Explain the underlying ROOT CAUSE in ONE short, natural, friendly spoken sentence (under 18 words). "
+        "CRITICAL RULES:\n"
+        "1. NEVER recite file paths, drive letters (like D:\\, C:\\), directory names, or variable names.\n"
+        "2. NEVER read brackets, quotes, or code symbols.\n"
+        "3. Address him as Sir or Shreyans warmly.\n"
+        "4. No markdown, asterisks, or bullet points."
+    )
+
+    payload = {"contents": [{"parts": [{"text": prompt}]}]}
+    try:
+        res = requests.post(url, json=payload, timeout=8)
+        if res.status_code == 200:
+            exp = res.json()["candidates"][0]["content"]["parts"][0]["text"].strip()
+            clean_exp = re.sub(r"[A-Za-z]:\\[\w\s\\.\-_/]+", "that folder", exp)
+            return clean_exp
+    except Exception:
+        pass
+
+    return f"Sir, {fallback_reason}"
+
+
+def humanize_program_output(project_name: str, stdout: str) -> dict:
+    """Uses Gemini to turn raw CLI stdout (menus, results, prompts) into natural spoken human dialogue."""
+    cleaned_stdout = re.sub(r"[A-Za-z]:\\[\w\s\\.\-_/]+", "", stdout)
+    cleaned_stdout = re.sub(r"[=\-*~_]{3,}", "", cleaned_stdout).strip()
+
+    default_result = {
+        "speech": f"Sir, I ran {project_name} for you in Antigravity IDE.",
+        "is_interactive": False,
+        "prompt_question": ""
+    }
+
+    if not cleaned_stdout:
+        return default_result
+
+    if not GEMINI_API_KEY:
+        lines = [line.strip() for line in cleaned_stdout.split("\n") if line.strip()]
+        has_options = any(re.match(r"^\d+[\.\)]", l) for l in lines)
+        if has_options:
+            opts = [l for l in lines if re.match(r"^\d+[\.\)]", l)]
+            opts_str = ", ".join(opts[:3])
+            return {
+                "speech": f"Sir, your {project_name} offers the following options: {opts_str}. Which one would you like to run?",
+                "is_interactive": True,
+                "prompt_question": lines[-1]
+            }
+        return {
+            "speech": f"Sir, the program output is: {lines[0]}.",
+            "is_interactive": False,
+            "prompt_question": ""
+        }
+
+    url = f"https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key={GEMINI_API_KEY}"
+    instruction = (
+        "You are Priya, a polite and charming voice assistant for Shreyans (address him as Sir).\n"
+        f"You just created and ran a new software project named '{project_name}'.\n"
+        f"Here is the raw terminal output from the program:\n\"\"\"\n{cleaned_stdout}\n\"\"\"\n\n"
+        "Your task: Convert this terminal output into natural, spoken English dialogue for speech synthesis.\n"
+        "RULES:\n"
+        "1. NEVER read borders, equal signs ('='), dashes, brackets, or raw directory paths.\n"
+        "2. If the output contains a numbered menu (e.g. 1. Celsius to Fahrenheit, 2. Fahrenheit to Celsius...), "
+        "read out the options clearly and ask which one he would like to select.\n"
+        "3. If the output is a finished calculation or statement, summarize the result politely.\n"
+        "4. Keep it conversational and concise (2 to 3 sentences max). No markdown or bullet points.\n\n"
+        "Return a JSON object conforming strictly to this schema:\n"
+        "{\n"
+        '  "speech": "What Priya will say aloud to Sir",\n'
+        '  "is_interactive": true if the program is waiting for an option/input, else false,\n'
+        '  "prompt_question": "Short prompt like: What temperature would you like to convert? or empty"\n'
+        "}"
+    )
+
+    payload = {
+        "contents": [{"parts": [{"text": instruction}]}],
+        "generationConfig": {"responseMimeType": "application/json"}
+    }
+
+    try:
+        res = requests.post(url, json=payload, timeout=12)
+        if res.status_code == 200:
+            data = json.loads(res.json()["candidates"][0]["content"]["parts"][0]["text"])
+            return {
+                "speech": data.get("speech", default_result["speech"]),
+                "is_interactive": data.get("is_interactive", False),
+                "prompt_question": data.get("prompt_question", "")
+            }
+    except Exception as e:
+        print(f"Error humanizing output: {e}")
+
+    return default_result
+
+
+def extract_user_input_for_cli(user_text: str, options_context: str = "") -> str:
+    """Extracts the intended CLI input (e.g. '1', '100', 'Celsius') from user's spoken words."""
+    user_lower = user_text.lower().strip()
+
+    # 1. Check for ordinal words ("first", "second", "third", "fourth")
+    ordinal_map = {"first": "1", "second": "2", "third": "3", "fourth": "4", "fifth": "5"}
+    for word, num in ordinal_map.items():
+        if re.search(r"\b" + word + r"\b", user_lower):
+            return num
+
+    # 2. Check for explicit option patterns (e.g. "option 1", "choice 2", "select 3")
+    opt_match = re.search(r"\b(?:option|choice|number|select)\s*(\d+)\b", user_lower)
+    if opt_match:
+        return opt_match.group(1)
+
+    # 3. If user said a clean number (e.g. "100", "-5", "37.5")
+    num_match = re.search(r"\b[-+]?\d*\.?\d+\b", user_lower)
+    if num_match:
+        return num_match.group(0)
+
+    # 4. If user spoke words like "celsius to fahrenheit" or descriptive text, ask Gemini
+    if GEMINI_API_KEY:
+        url = f"https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key={GEMINI_API_KEY}"
+        prompt = (
+            f"User said: \"{user_text}\"\n"
+            f"Context of program prompt: \"{options_context}\"\n\n"
+            "What single string or number should be typed into the CLI terminal to satisfy this input? "
+            "Return ONLY the exact text/number to pass to stdin, with no explanation."
+        )
+        try:
+            res = requests.post(url, json={"contents": [{"parts": [{"text": prompt}]}]}, timeout=6)
+            if res.status_code == 200:
+                extracted = res.json()["candidates"][0]["content"]["parts"][0]["text"].strip()
+                return extracted
+        except Exception:
+            pass
+
+    return user_text.strip()
+
+
+def generate_initial_project_intro(project_name: str, main_code: str) -> dict:
+    """Uses Gemini to explain what the newly created project does and present its options naturally."""
+    default_result = {
+        "speech": f"Sir, I have created and opened {project_name} for you in Antigravity IDE.",
+        "is_interactive": False
+    }
+
+    if not main_code:
+        return default_result
+
+    has_input = "input(" in main_code
+
+    if not GEMINI_API_KEY:
+        if has_input:
+            return {
+                "speech": f"Sir, I have created {project_name} in your workspace. It has interactive options ready for you to test.",
+                "is_interactive": True
+            }
+        return default_result
+
+    url = f"https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key={GEMINI_API_KEY}"
+    instruction = (
+        "You are Priya, a polite, smart, and warm personal voice assistant for Shreyans (address him as Sir).\n"
+        f"You just created a project named '{project_name}'. Here is the entry file code:\n"
+        f"\"\"\"\n{main_code[:1200]}\n\"\"\"\n\n"
+        "Your task: Give a warm, natural spoken introduction (max 2 short sentences).\n"
+        "RULES:\n"
+        "1. NEVER read file paths, variable names, equal signs, borders, or code symbols.\n"
+        "2. If the program has interactive options/menu (via input()), summarize the main options clearly "
+        "and invite him to select one (e.g. 'Option 1 checks a specific number, and option 2 finds numbers in a range. Which one would you like to run?').\n"
+        "3. If it is a non-interactive script or app, just state that it is ready in Antigravity.\n"
+        "4. Return strict JSON:\n"
+        "{\n"
+        '  "speech": "What Priya will say to Sir",\n'
+        '  "is_interactive": true if code asks for input() else false\n'
+        "}"
+    )
+
+    payload = {
+        "contents": [{"parts": [{"text": instruction}]}],
+        "generationConfig": {"responseMimeType": "application/json"}
+    }
+
+    try:
+        res = requests.post(url, json=payload, timeout=10)
+        if res.status_code == 200:
+            data = json.loads(res.json()["candidates"][0]["content"]["parts"][0]["text"])
+            return {
+                "speech": data.get("speech", default_result["speech"]),
+                "is_interactive": data.get("is_interactive", has_input)
+            }
+    except Exception as e:
+        print(f"Error generating intro: {e}")
+
+    return default_result
+
+
+def dispatch_interactive_dialogue(project_name: str, main_code: str, staged_inputs: list, user_utterance: str) -> dict:
+    """Intelligently understands what the user wants during project testing:
+    - If user asks a question (e.g. 'what are the options?', 'what is armstrong?'), Priya answers directly without running code.
+    - If user gives a choice or number (e.g. 'for 153', 'check specific number', 'option 1'), Gemini constructs the exact inputs needed.
+    - If user wants to exit ('stop', 'cancel', 'exit'), Priya closes the session.
+    """
+    user_lower = user_utterance.lower().strip()
+    if any(w in user_lower for w in ["exit", "cancel", "stop", "never mind", "quit", "close", "band karo"]):
+        return {
+            "action": "exit",
+            "speech": "No problem Sir, you can continue exploring the code in Antigravity IDE."
+        }
+
+    default_result = {
+        "action": "answer",
+        "speech": "I am listening, Sir. Which option would you like to test?",
+        "staged_inputs": staged_inputs
+    }
+
+    if not GEMINI_API_KEY:
+        digits = re.findall(r"\d+", user_utterance)
+        if digits:
+            return {
+                "action": "execute",
+                "inputs_to_send": staged_inputs + [digits[0]],
+                "speech": ""
+            }
+        return default_result
+
+    url = f"https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key={GEMINI_API_KEY}"
+    instruction = (
+        "You are Priya, a brilliant and charming personal voice assistant for Shreyans (Sir).\n"
+        f"You are helping Sir test his new program '{project_name}'.\n"
+        f"Here is the program's main entry code:\n\"\"\"\n{main_code[:1500]}\n\"\"\"\n\n"
+        f"Inputs already staged so far: {staged_inputs}\n"
+        f"User just said: \"{user_utterance}\"\n\n"
+        "Your goal: Understand Sir's intent with extreme intelligence!\n"
+        "DECISION RULES:\n"
+        "1. QUESTION / CHAT: If Sir is asking a question (e.g. 'what are the options?', 'what is an armstrong number?', 'how does this work?'):\n"
+        "   - Set action = 'answer'.\n"
+        "   - In 'speech', give a friendly, helpful spoken answer (under 2 sentences) and ask what he'd like to test.\n"
+        "   - Keep staged_inputs as is.\n\n"
+        "2. PARTIAL INPUT: If Sir selected an option (e.g. 'for a specific number', 'option 1') but the program will still need the next value (e.g. the actual number):\n"
+        "   - Set action = 'ask_more'.\n"
+        "   - In 'staged_inputs', put the choice token (e.g. ['1']).\n"
+        "   - In 'speech', politely acknowledge and ask for the missing value (e.g. 'Understood! Which number would you like me to check, Sir?').\n\n"
+        "3. READY TO RUN: If we now have enough information to run the calculation (e.g. Sir gave the number '153', OR Sir said all in one sentence 'check if 153 is an armstrong number'):\n"
+        "   - Set action = 'execute'.\n"
+        "   - In 'inputs_to_send', provide the exact sequence of string inputs to send to stdin separated by newlines (e.g. ['1', '153'] or ['2', '1', '500']).\n\n"
+        "Return a JSON object conforming strictly to this schema:\n"
+        "{\n"
+        '  "action": "answer | ask_more | execute",\n'
+        '  "speech": "What Priya should speak aloud to Sir",\n'
+        '  "staged_inputs": ["list of strings if action is ask_more or answer"],\n'
+        '  "inputs_to_send": ["list of strings to feed to stdin if action is execute"]\n'
+        "}"
+    )
+
+    payload = {
+        "contents": [{"parts": [{"text": instruction}]}],
+        "generationConfig": {"responseMimeType": "application/json"}
+    }
+
+    try:
+        res = requests.post(url, json=payload, timeout=12)
+        if res.status_code == 200:
+            data = json.loads(res.json()["candidates"][0]["content"]["parts"][0]["text"])
+            return data
+    except Exception as e:
+        print(f"Error in interactive dispatcher: {e}")
+
+    return default_result
+
+
+
