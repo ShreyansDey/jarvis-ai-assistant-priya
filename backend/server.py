@@ -161,6 +161,11 @@ if os.path.exists(frontend_dir):
 
 if __name__ == "__main__":
     import uvicorn
-    print("\n🌐 [Priya HUD]: Launching FastAPI server on http://localhost:8000")
+    if sys.platform == "win32":
+        try:
+            sys.stdout.reconfigure(encoding="utf-8")
+        except Exception:
+            pass
+    print("\n[Priya HUD]: Launching FastAPI server on http://localhost:8000")
     uvicorn.run(app, host="0.0.0.0", port=8000)
 
