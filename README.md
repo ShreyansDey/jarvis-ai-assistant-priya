@@ -2,7 +2,8 @@
 
 [![Status](https://img.shields.io/badge/Status-Active%20Development-blue.svg)](#)
 [![Python](https://img.shields.io/badge/Python-3.11+-3776AB.svg?logo=python&logoColor=white)](#)
-[![License](https://img.shields.io/badge/Access-Private%20Repository-red.svg)](#)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
+[![Visibility](https://img.shields.io/badge/Visibility-Private-red.svg)](#)
 
 > **Priya** (Project Neumotron) is an advanced, emotionally intelligent, proactive AI desktop assistant and system orchestrator. Unlike conventional passive voice assistants, Priya is context-aware, possesses situational agency, speaks with natural human intonation, and executes complex system actions across your operating system.
 
@@ -61,3 +62,4 @@ Neumotron/
 
 ## 👤 Author
 * **Shreyans Dey** — *Architect & Lead Developer*
+
