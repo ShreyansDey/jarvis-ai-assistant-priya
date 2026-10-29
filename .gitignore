@@ -1,0 +1,25 @@
+# Environment Variables & Secrets
+.env
+*.env
+
+# Python Virtual Environment & Cache
+.venv/
+__pycache__/
+*.pyc
+
+# Local AI Models (Heavy Binaries)
+models/
+
+# Temporary Audio Files
+*.mp3
+*.wav
+
+# Screenshots
+screenshots/
+
+# Temporary helper scripts
+scripts/
+push_all_commits.py
+
+# IDE configuration
+.vscode/
