@@ -180,33 +180,17 @@ async def websocket_endpoint(websocket: WebSocket):
             try:
                 msg = json.loads(data)
                 if msg.get("type") == "wake_up":
-                    import threading
-                    from engine.audio import speak, get_microphone
-                    from engine.commands import process_command
-                    import speech_recognition as sr
-
-                    def listen_and_process():
-                        speak("I'm listening! What can I do for you?")
-                        broadcast_state("listening", "Listening to your voice...")
-                        r = sr.Recognizer()
-                        r.dynamic_energy_threshold = True
-                        try:
-                            with get_microphone() as source:
-                                r.adjust_for_ambient_noise(source, duration=0.5)
-                                audio = r.listen(source, timeout=8, phrase_time_limit=10)
-                                broadcast_state("thinking", "Processing speech...")
-                                text = r.recognize_google(audio).lower()
-                                broadcast_state("thinking", f'Heard: "{text}"', {"heard": text})
-                                process_command(text)
-                        except Exception as e:
-                            print(f"Mic error: {e}")
-                            broadcast_state("idle", 'Say "Hey Priya" to speak.')
-
-                    threading.Thread(target=listen_and_process, daemon=True).start()
+                    from engine.orchestrator import set_engine_awake
+                    from engine.audio import speak
+                    set_engine_awake(True)
+                    speak("I'm listening! What can I do for you?")
 
                 elif msg.get("type") == "user_command":
                     cmd = msg.get("command", "").strip()
                     if cmd:
+                        from engine.orchestrator import set_engine_awake
+                        if any(w in cmd.lower() for w in ["hey priya", "priya"]):
+                            set_engine_awake(True)
                         broadcast_state("thinking", f'Thinking: "{cmd}"', {"heard": cmd})
                         import threading
                         from engine.commands import process_command
