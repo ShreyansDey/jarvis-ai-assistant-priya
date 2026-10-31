@@ -103,7 +103,7 @@ Existing digital assistants (Siri, Alexa, Google Assistant) and chat interfaces 
 * **REQ-5.1: High-Tech Glassmorphic Aesthetics**:
   * Sleek dark mode, glowing neon accents (cyan/violet/amber), micro-animations, transparent backdrop option.
 * **REQ-5.2: Live Waveform & Core Visualizer**:
-  * Real-time Web Audio API particle or circular waveform responding dynamically to both Neumotron's voice and the user's voice.
+  * Real-time Web Audio API particle or circular waveform responding dynamically to both Priya's voice and the user's voice.
 * **REQ-5.3: System Telemetry Widget**:
   * Live gauges for CPU, RAM, Network, Battery, and AI Cognitive Status (Idle, Listening, Thinking, Speaking, Acting).
 * **REQ-5.4: Interactive Terminal & Action Log**:
@@ -116,7 +116,32 @@ Existing digital assistants (Siri, Alexa, Google Assistant) and chat interfaces 
 * **REQ-6.2: Remote Control & Monitoring**:
   * View PC telemetry from the phone; trigger sleep, lock, shutdown, or run specific scripts.
 * **REQ-6.3: Mobile Voice & Chat Interface**:
-  * Responsive Progressive Web App (PWA) or Telegram Bot interface allowing conversation with Neumotron on the go.
+  * Responsive Progressive Web App (PWA) or Telegram Bot interface allowing conversation with Priya on the go.
+
+### Epic 7: Universal World Agency & Web Intelligence ("Do Anything" Engine)
+
+* **REQ-7.1: Autonomous Web Browsing & Interaction**:
+  * Headless browser automation (Playwright/Selenium) capable of navigating websites, booking tickets, ordering items, filling complex forms, and retrieving dynamic information.
+* **REQ-7.2: Universal Web & Deep Research Agent**:
+  * Multi-source fact verification, technical documentation scraping, academic paper summarization, and market comparison.
+* **REQ-7.3: Ecosystem Integration**:
+  * Native integrations for Gmail, Google Calendar, Notion, WhatsApp/Telegram, GitHub, Spotify, and Discord.
+
+### Epic 8: Autonomous Multi-Modal Software Engineering & Self-Healing Sentinel
+
+* **REQ-8.1: Live AST + Gemini Semantic Code Sentinel**:
+  * Instant sub-30ms workspace scanning catching any Python syntax or semantic error in real-time.
+* **REQ-8.2: Autonomous One-Shot Bug Repair ("Priya, fix it")**:
+  * Real-time AST-validated code synthesis repairing syntax typos, indentation, missing structures, and logic bugs on disk.
+* **REQ-8.3: Full-Stack Project Synthesis & Terminal Test Supervision**:
+  * Autonomous project generation, running test suites, capturing runtime tracebacks, and iteratively repairing code until all tests pass.
+
+### Epic 9: Visual Perception & Deep Desktop Automation
+
+* **REQ-9.1: Desktop Screen Vision**:
+  * Screen capture, OCR, and visual UI element localization enabling Priya to "see" non-API desktop applications and click/type into them.
+* **REQ-9.2: Cross-Application Orchestration**:
+  * Controlling any installed Windows software (Excel, Photoshop, VS Code, Obsidian) through a combination of UI Automation (UIA) and native Windows APIs.
 
 ---
 
@@ -125,11 +150,12 @@ Existing digital assistants (Siri, Alexa, Google Assistant) and chat interfaces 
 * **Performance**: UI rendering at 60 FPS; backend API response times < 50ms for telemetry.
 * **Extensibility**: Tool registry based on Python decorators for effortless creation of new tools.
 * **Privacy & Local Safety**: No continuous microphone audio streaming to 3rd-party servers; VAD and wake-word verification done locally.
+* **Safety Mandates**: Full adherence to `docs/06_SECURITY_SAFETY_AND_PERMISSIONS.md` (no unprompted git push, strict confirmation for financial/destructive actions).
 * **Cross-Platform Readiness**: Core services structured cleanly so Linux/macOS compatibility can be enabled later if needed.
 
 ---
 
-## 6. Release Roadmap
+## 6. Universal Release Roadmap
 
 ```text
 +-----------------------------------------------------------------------+
@@ -139,7 +165,7 @@ Existing digital assistants (Siri, Alexa, Google Assistant) and chat interfaces 
                                    |
 +----------------------------------v------------------------------------+
 | Milestone 2 (M2): Real-time Audio, VAD & Proactive Heartbeat          |
-| - Silero VAD, Faster-Whisper, Edge-TTS streaming, proactive loop      |
+| - Continuous follow-up, Edge-TTS streaming, proactive loop, media keys|
 +-----------------------------------------------------------------------+
                                    |
 +----------------------------------v------------------------------------+
@@ -149,6 +175,16 @@ Existing digital assistants (Siri, Alexa, Google Assistant) and chat interfaces 
                                    |
 +----------------------------------v------------------------------------+
 | Milestone 4 (M4): Relational Memory & Mobile Bridge                   |
-| - Vector/SQLite long-term recall, Tailscale remote phone gateway      |
+| - PostgreSQL episodic memory, mood machine, Tailscale remote phone PWA|
++-----------------------------------------------------------------------+
+                                   |
++----------------------------------v------------------------------------+
+| Milestone 5 (M5): Universal Web Agency & Deep Ecosystem Integration   |
+| - Headless browser automation (Playwright), email, calendar, booking  |
++-----------------------------------------------------------------------+
+                                   |
++----------------------------------v------------------------------------+
+| Milestone 6 (M6): Full Autonomous Engineer & Visual Desktop Companion|
+| - Screen OCR/vision, test-driven self-healing coding, cross-app agency|
 +-----------------------------------------------------------------------+
 ```
