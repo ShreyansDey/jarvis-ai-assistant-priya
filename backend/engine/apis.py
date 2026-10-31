@@ -9,33 +9,48 @@ load_dotenv()
 GEMINI_API_KEY = os.getenv("GEMINI_API_KEY")
 
 
-def get_weather(city="Kolkata"):
-    """Fetches live weather from Open-Meteo (No API key needed)."""
+from libraries.weather import get_weather
+from libraries.dictionary import get_word_definition
+
+
+def explain_clipboard_content(clipboard_text: str) -> str:
+    """Uses Gemini to explain, diagnose, or summarize code, errors, or text on the clipboard."""
+    text = (clipboard_text or "").strip()
+    if not text:
+        return "Your clipboard is currently empty. Copy some code, text, or an error message first!"
+
+    if not GEMINI_API_KEY:
+        preview = text[:80].replace('\n', ' ')
+        return f"On your clipboard you have: {preview}."
+
+    snippet = text[:1500]
+    prompt = f"""You are Priya, a sharp and helpful desktop AI companion for Shreyans.
+He copied this text, code, or error to his Windows clipboard:
+\"\"\"
+{snippet}
+\"\"\"
+
+Task: Provide a natural 1 to 2 sentence spoken explanation.
+- If it is an error, traceback, or exception: directly state the root cause and the simple fix.
+- If it is code or data (JSON, SQL, function): explain what it does concisely.
+- If it is general text: summarize the key point.
+
+STRICT GUIDELINES:
+1. Maximum 2 sentences. Keep it conversational for speech.
+2. Do NOT use markdown, backticks, asterisks, bullet points, or emojis.
+3. Speak directly without repeatedly saying his name."""
+
+    url = f"https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key={GEMINI_API_KEY}"
+    payload = {"contents": [{"parts": [{"text": prompt}]}]}
+
     try:
-        # 1. Convert City Name to Coordinates (Latitude & Longitude)
-        geo_url = f"https://geocoding-api.open-meteo.com/v1/search?name={city}&count=1"
-        geo_data = requests.get(geo_url).json()
+        res = requests.post(url, json=payload, timeout=10)
+        if res.status_code == 200:
+            return res.json()["candidates"][0]["content"]["parts"][0]["text"].strip()
+    except Exception as e:
+        print(f"Clipboard explain error: {e}")
 
-        if not geo_data.get("results"):
-            return f"Sorry Shreyans, I couldn't find the location for {city}."
-
-        lat = geo_data["results"][0]["latitude"]
-        lon = geo_data["results"][0]["longitude"]
-        city_name = geo_data["results"][0]["name"]
-
-        # 2. Fetch live temperature and humidity
-        weather_url = f"https://api.open-meteo.com/v1/forecast?latitude={lat}&longitude={lon}&current=temperature_2m,relative_humidity_2m"
-        w_data = requests.get(weather_url).json()
-
-        temp = w_data["current"]["temperature_2m"]
-        humidity = w_data["current"]["relative_humidity_2m"]
-
-
-        return f"The current temperature in {city_name} is {temp} degrees Celsius, with {humidity} percent humidity."
-
-    except Exception:
-        return "Sorry, I am having trouble connecting to the weather service right now."
-
+    return "I had trouble analyzing your clipboard content right now."
 
 def auto_extract_and_remember_facts(user_text: str):
     """Uses Gemini in the background to detect personal facts, preferences,
@@ -88,7 +103,7 @@ If NO personal fact is revealed (e.g. generic questions or commands like 'open c
 def start_curious_conversation() -> str:
     """Generates a spontaneous, curious question to get to know Shreyans better based on memory."""
     if not GEMINI_API_KEY:
-        return "I'm right here Shreyans! What's on your mind today?"
+        return "I'm right here! What's on your mind today?"
 
     from engine.memory import get_memory_context_string
 
@@ -100,7 +115,7 @@ def start_curious_conversation() -> str:
 
 Ask Shreyans ONE natural, intriguing question to get to know him better.
 Ask about his favorite food, what he enjoys outside coding, what music helps him focus, or his dream projects.
-Keep it under 20 words, charming, warm, and natural for speech. No markdown or emojis."""
+Keep it under 20 words, charming, warm, and natural for speech. Speak directly without overusing his name. No markdown or emojis."""
 
     payload = {"contents": [{"parts": [{"text": prompt}]}]}
     try:
@@ -110,7 +125,7 @@ Keep it under 20 words, charming, warm, and natural for speech. No markdown or e
     except Exception:
         pass
 
-    return "I'd love to know more about you, Shreyans. What do you love doing most when you step away from your keyboard?"
+    return "I'd love to know more about you. What do you love doing most when you step away from your keyboard?"
 
 
 def ask_gemini(prompt: str) -> str:
@@ -157,6 +172,14 @@ YOUR CURRENT EMOTIONAL STATE & MOOD:
     if recent_dialogue:
         system_instruction += f"\n\nRECENT CONVERSATION:\n{recent_dialogue}"
 
+    try:
+        from engine.proactive_companion import get_last_syntax_error
+        syntax_err = get_last_syntax_error()
+        if syntax_err:
+            system_instruction += f"\n\nLIVE CODE ERROR ON SCREEN:\nFile: {syntax_err['file']}, Line: {syntax_err['line']}\nCode: {syntax_err['code']}\nIssue: {syntax_err['msg']}\nFix: {syntax_err['solution']}"
+    except Exception:
+        pass
+
     user_content = f"{system_instruction}\n\nShreyans said: {prompt}"
     payload = {
         "contents": [
@@ -201,7 +224,15 @@ def dispatch_autonomous_intent(user_command: str) -> dict:
         "You are Priya, the autonomous AI companion and system orchestrator for Shreyans Dey.\n"
         "Your task: Given a user's natural spoken input (which may be in English, Hindi, Bengali, or a blend), "
         "determine whether the user wants to execute a PC/system action OR simply chat/ask a question.\n\n"
+
         "SUPPORTED SYSTEM ACTIONS:\n"
+
+        "- 'explain_clipboard': Explain, debug, or summarize the code, error, or text currently copied to clipboard.\n"
+        "- 'media_play_pause': Pause, resume, or toggle music or video playback.\n"
+        "- 'media_next': Skip to the next song or track.\n"
+        "- 'media_prev': Go back to the previous song or track.\n"
+        "- 'play_music': Play a song, track, or artist directly (param: 'song_name').\n"
+        "- 'get_definition': Look up word meaning or vocabulary definition (param: 'word').\n"
         "- 'organize_downloads': Clean up/sort files in the Downloads folder into categories.\n"
         "- 'minimize_all_windows': Show desktop, minimize windows, hide screens.\n"
         "- 'get_active_window': Check what window is currently in focus.\n"
