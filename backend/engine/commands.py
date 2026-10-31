@@ -1,10 +1,33 @@
 import re
 import sys
+import time
+import threading
 import webbrowser
+
+_command_lock = threading.Lock()
+_last_command = ""
+_last_command_time = 0.0
 from engine.audio import speak
 from libraries.sitelibrary import SITES
 from libraries.musiclibrary import music
-from engine.apis import get_weather, ask_gemini, dispatch_autonomous_intent, start_curious_conversation, auto_extract_and_remember_facts
+from libraries.applibrary import APPS
+from libraries.weather import get_weather
+from libraries.dictionary import get_word_definition
+from libraries.clipboard import get_clipboard_text
+from libraries.media_control import (
+    play_pause_media,
+    next_track,
+    previous_track,
+    stop_media,
+    play_youtube_direct,
+)
+from engine.apis import (
+    ask_gemini, 
+    dispatch_autonomous_intent, 
+    start_curious_conversation, 
+    auto_extract_and_remember_facts,
+    explain_clipboard_content,
+)
 from engine.memory import recall_memories
 from engine.system import (
     get_battery_status,
@@ -23,7 +46,6 @@ from engine.system import (
     kill_process_by_name,
     organize_downloads,
     search_files,
-    APPS,
 )
 
 
@@ -59,7 +81,18 @@ def handle_open_command(command: str) -> bool:
 
 
 def process_command(command: str):
-    """Central decision engine for routing user commands."""
+    """Central decision engine for routing user commands with deduplication."""
+    global _last_command, _last_command_time
+    clean_cmd = (command or "").strip()
+    if not clean_cmd:
+        return
+
+    now = time.time()
+    with _command_lock:
+        if clean_cmd.lower() == _last_command.lower() and (now - _last_command_time) < 2.0:
+            return
+        _last_command = clean_cmd
+        _last_command_time = now
     # 0. Multi-turn Project Creation State
     if is_in_project_mode():
         if any(w in command for w in ["cancel", "never mind", "stop"]):
@@ -120,6 +153,15 @@ def process_command(command: str):
         query = re.sub(r".*?(?:search file|find file|search for file)s?\s*(?:named|for)?\s*", "", command).strip()
         speak(search_files(query))
 
+    # 1.4 Clipboard Intelligence
+    elif any(k in command for k in [
+        "clipboard", "what did i copy", "explain what i copied",
+        "check what i copied", "what's on my clipboard", "what is on my clipboard",
+        "read my clipboard", "explain my clipboard", "analyze my clipboard"
+    ]):
+        clip_text = get_clipboard_text()
+        speak(explain_clipboard_content(clip_text))
+
     # 2. Volume Controls (Exact percentage, Up/Down, Mute)
     elif "volume" in command or "sound" in command:
         # Check if user specified a number (e.g. "make the volume till 80", "set volume to 50", "volume 75")
@@ -146,16 +188,43 @@ def process_command(command: str):
     elif "open" in command:
         handle_open_command(command)
 
-    # 5. Music Player
+    # 5. Global Media Controls (Play, Pause, Resume, Next, Previous) - executed silently
+    elif any(k in command for k in ["pause", "pause music", "pause video", "resume", "resume music", "unpause", "play music"]):
+        play_pause_media()
+
+    elif any(k in command for k in [
+        "next song", "next track", "skip song", "skip track", "next video",
+        "play next song", "play the next song", "play next", "skip to next"
+    ]):
+        next_track()
+
+    elif any(k in command for k in [
+        "previous song", "previous track", "last song", "restart song", "prev track",
+        "play previous song", "play the previous song"
+    ]):
+        previous_track()
+
+    elif any(k in command for k in [
+        "stop music", "stop the music", "stop the song", "stop song",
+        "stop playing", "stop video", "stop the video", "band karo music"
+    ]) or command.strip() in ["stop", "stop it", "stop that"]:
+        stop_media()
+
     elif "play" in command:
         song_name = command.replace("play", "").strip()
+        stop_media()  # Stop any active song/video first so two songs never play at once!
+        speak(play_youtube_direct(song_name))
 
-        if song_name in music:
-            speak(f"Playing {song_name} from your library.")
-            webbrowser.open(music[song_name])
+
+    #6.0 Meaning of words
+    elif any(k in command for k in ["meaning of", "define", "definition of", "what does"]):
+        # Extract target word using regex
+        match = re.search(r"(?:meaning of|define|definition of|what does)\s+([a-zA-Z]+)", command)
+        if match:
+            target_word = match.group(1)
+            speak(get_word_definition(target_word))
         else:
-            speak(f"Playing {song_name} on YouTube.")
-            webbrowser.open(f"https://www.youtube.com/results?search_query={song_name}")
+            speak("Which word would you like me to define?") 
 
     # 6.1 Emotional Interactions (Flirting, Soothing, Mood Checking)
     elif any(k in command for k in ["how are you feeling", "what is your mood", "kaisa mood hai", "are you angry", "are you mad"]):
@@ -181,8 +250,46 @@ def process_command(command: str):
         update_mood(delta_affection=25, delta_patience=20, new_mood="flirty", reason="Shreyans gave a sweet compliment.")
         speak("Keep talking like that and I might just get completely distracted from your code.")
 
+    # 6. Proactive Mode & Syntax Sentinel Toggles
+    elif any(k in command for k in ["turn on proactive", "enable proactive", "talk proactively", "start proactive"]):
+        from engine.proactive_companion import set_proactive_mode
+        speak(set_proactive_mode(True))
+
+    elif any(k in command for k in ["turn off proactive", "disable proactive", "stop proactive", "quiet mode", "be quiet"]):
+        from engine.proactive_companion import set_proactive_mode
+        speak(set_proactive_mode(False))
+
+    elif any(k in command for k in ["turn on code watcher", "enable syntax watcher", "enable code watcher"]):
+        from engine.proactive_companion import set_syntax_sentinel
+        speak(set_syntax_sentinel(True))
+
+    elif any(k in command for k in ["turn off code watcher", "disable syntax watcher", "disable code watcher"]):
+        from engine.proactive_companion import set_syntax_sentinel
+        speak(set_syntax_sentinel(False))
+
+    # 6.0 Code Error Fixing & Syntax Diagnostics
+    elif any(k in command for k in [
+        "fix the error", "fix it", "solve the error", "solve it",
+        "correct the error", "correct it", "auto fix", "fix my code",
+        "fix this error", "fix error", "solve this error", "resolve error"
+    ]):
+        from engine.proactive_companion import fix_current_code_issue
+        speak(fix_current_code_issue())
+
+    elif any(k in command for k in [
+        "what is the issue", "what's the issue", "what issue", "issue on my screen",
+        "what is the error", "what's the error", "what error", "which error",
+        "what was the error", "what is wrong", "what's wrong", "what happened",
+        "what did i do wrong", "what mistake", "where is the error",
+        "how to solve", "how do i solve", "how to fix", "how do i fix",
+        "where did i go wrong", "explain the error", "explain the issue",
+        "tell me the error", "tell me what happened", "syntax error"
+    ]):
+        from engine.proactive_companion import explain_current_code_issue
+        speak(explain_current_code_issue())
+
     # 6. Conversational greetings & curious dialogue
-    elif any(k in command for k in ["let's talk", "let's chat", "talk to me", "ask me something", "get to know me", "kuch baat karo", "kotha bolo"]):
+    elif any(k in command for k in ["let's talk", "let's chat", "talk to me", "ask me something", "ask me a question", "ask me questions", "ask questions", "ask question", "you can ask", "ask me anything", "get to know me", "kuch baat karo", "kotha bolo"]):
         speak(start_curious_conversation())
 
     elif any(k in command for k in ["what do you know about me", "what do you remember", "tell me what you know", "my profile"]):
@@ -212,10 +319,19 @@ def process_command(command: str):
         report = get_weather(city)
         speak(report)
 
-    # 8. Stop / Exit command (Instant Shutdown)
+    # 7.1 Word Definition & Vocabulary
+    elif any(k in command for k in ["meaning of", "define", "definition of", "what does"]):
+        match = re.search(r"(?:meaning of|define|definition of|what does)\s+([a-zA-Z]+)", command)
+        if match:
+            target_word = match.group(1)
+            speak(get_word_definition(target_word))
+        else:
+            speak("Which word would you like me to define?")
+
+    # 8. Complete Assistant Shutdown (Explicit phrases only)
     elif any(w in command for w in [
-        "stop", "exit", "quit", "bye", "goodbye", 
-        "shut down", "shutdown", "off", "band karo"
+        "exit assistant", "quit assistant", "shut down", "shutdown", 
+        "go offline", "goodbye priya", "turn off assistant", "system exit"
     ]):
         speak("Goodbye! Going offline.")
         sys.exit(0)
@@ -252,6 +368,19 @@ def process_command(command: str):
             speak(initiate_project_workflow(params.get("request", command)))
         elif action == "weather":
             speak(get_weather(params.get("city", "Kolkata")))
+        elif action == "get_definition":
+            speak(get_word_definition(params.get("word", "")))
+        elif action == "explain_clipboard":
+            clip_text = get_clipboard_text()
+            speak(explain_clipboard_content(clip_text))
+        elif action == "media_play_pause":
+            speak(play_pause_media())
+        elif action == "media_next":
+            speak(next_track())
+        elif action == "media_prev":
+            speak(previous_track())
+        elif action == "play_music":
+            speak(play_youtube_direct(params.get("song_name", command)))
         else:
             # Natural conversational reply
             speech = intent.get("speech") or ask_gemini(command)
