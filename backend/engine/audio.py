@@ -75,6 +75,8 @@ def speak(text: str):
     print(f"Priya: {text}", flush=True)
 
     with _speech_lock:
+        # Immediately engage speaking lock so recognizers halt before network synthesis begins
+        _is_speaking_flag = True
         temp_dir = tempfile.gettempdir()
         temp_mp3 = os.path.join(temp_dir, f"priya_{uuid.uuid4().hex[:8]}.mp3")
 
@@ -82,7 +84,7 @@ def speak(text: str):
             # 1. Synthesize audio via Edge-TTS neural engine
             asyncio.run(_generate_speech(text, temp_mp3))
 
-            # 2. Play via pygame mixer (ONLY notify UI when sound playback actually begins)
+            # 2. Play via pygame mixer (notify UI when sound playback actually begins)
             if not pygame.mixer.get_init():
                 try:
                     pygame.mixer.init(frequency=24000)
@@ -90,7 +92,6 @@ def speak(text: str):
                     pygame.mixer.init()
 
             pygame.mixer.music.load(temp_mp3)
-            _is_speaking_flag = True
             _notify_speech(True, text)
             pygame.mixer.music.play()
 
