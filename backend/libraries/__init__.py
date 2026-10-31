@@ -1,1 +1,1 @@
-# Package initializer for Neumotron libraries
+# Package initializer for Priya AI assistant libraries

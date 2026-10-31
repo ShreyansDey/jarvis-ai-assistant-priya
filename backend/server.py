@@ -257,7 +257,7 @@ if __name__ == "__main__":
 
     print("=" * 60)
     print("  Priya AI — System Orchestrator & Cybernetic HUD")
-    print("  Creator: Shreyans Dey | Project: Neumotron")
+    print("  Creator: Shreyans Dey | Project: Priya (AI_assistant)")
     print("=" * 60)
 
     # 1. Start Web Server in background thread

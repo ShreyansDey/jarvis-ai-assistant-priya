@@ -1,1 +1,1 @@
-# Package initializer for Neumotron engine
+# Package initializer for Priya AI assistant engine

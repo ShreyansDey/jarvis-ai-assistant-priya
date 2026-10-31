@@ -5,7 +5,7 @@
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
 [![Visibility](https://img.shields.io/badge/Visibility-Private-red.svg)](#)
 
-> **Priya** (Project Neumotron) is an advanced, emotionally intelligent, proactive AI desktop assistant and system orchestrator. Unlike conventional passive voice assistants, Priya is context-aware, possesses situational agency, speaks with natural human intonation, and executes complex system actions across your operating system.
+> **Priya** is an advanced, emotionally intelligent, proactive AI desktop assistant and system orchestrator. Unlike conventional passive voice assistants, Priya is context-aware, possesses situational agency, speaks with natural human intonation, and executes complex system actions across your operating system.
 
 ---
 
@@ -41,20 +41,16 @@
 ## 📁 Architecture Overview
 
 ```text
-Neumotron/
+AI_assistant/
 │
 ├── docs/                      # Architectural specifications & SRS documents
-├── engine/                    # Core Python Assistant Engines
-│   ├── apis.py                # LLM integration, intent routing, external APIs
-│   ├── audio.py               # Neural TTS voice & speech recognition
-│   ├── commands.py            # Central decision engine & command dispatcher
-│   ├── orchestrator.py        # Listening loop & wake-word detection
-│   ├── project_architect.py   # Autonomous code generation & scaffolding
-│   └── system.py              # Native Windows OS automation tools
-│
-├── libraries/                 # Media, sites, and wake-word definitions
-├── models/                    # Local neural voice & acoustic models
-├── main.py                    # Application lifecycle entry point
+├── backend/                   # Core Python Assistant Engines
+│   ├── engine/                # Speech, LLM, commands, memory, audio engines
+│   ├── libraries/             # Media, sites, and wake-word definitions
+│   ├── migrations/            # PostgreSQL database migrations
+│   └── server.py              # FastAPI server & WebSocket hub
+├── frontend/                  # Glassmorphic cybernetic HUD interface
+├── main.py                    # Unified application lifecycle entry point
 └── requirements.txt           # Python dependencies
 ```
 

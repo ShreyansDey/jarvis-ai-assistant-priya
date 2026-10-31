@@ -1,4 +1,4 @@
-# List of websites Neumotron can open
+# List of websites Priya can open
 SITES = {
     "youtube": "https://youtube.com",
     "google": "https://google.com",
