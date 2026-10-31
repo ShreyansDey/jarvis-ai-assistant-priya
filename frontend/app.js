@@ -201,6 +201,12 @@ document.addEventListener("DOMContentLoaded", () => {
                 micBtn.style.opacity = "1";
                 micBtn.style.cursor = "pointer";
             }
+            // If returning to listening (follow-up mode), restart browser recognition automatically
+            if (mode === "listening" && recognition && !isRecognizing) {
+                try {
+                    recognition.start();
+                } catch (_) {}
+            }
         }
     }
 
@@ -273,8 +279,13 @@ document.addEventListener("DOMContentLoaded", () => {
 
         recognition.onend = () => {
             isRecognizing = false;
-            if (currentMode === "listening") {
-                setMode("idle", 'Say "Hey Priya" to speak.');
+            // If still in listening mode and Priya is not speaking, keep listening for follow-up
+            if (currentMode === "listening" && !isPriyaSpeaking) {
+                setTimeout(() => {
+                    if (currentMode === "listening" && !isPriyaSpeaking && !isRecognizing) {
+                        try { recognition.start(); } catch (_) {}
+                    }
+                }, 180);
             }
         };
     }
@@ -286,12 +297,18 @@ document.addEventListener("DOMContentLoaded", () => {
                 return;
             }
 
+            // Always notify backend to wake up the engine into follow-up mode
+            if (ws && ws.readyState === WebSocket.OPEN) {
+                ws.send(JSON.stringify({ type: "wake_up" }));
+            }
+
             if (recognition) {
                 if (isRecognizing) {
                     try { recognition.stop(); } catch (_) {}
                     isRecognizing = false;
                     setMode("idle", 'Say "Hey Priya" to speak.');
                 } else {
+                    setMode("listening", "Listening to you... Speak now");
                     try {
                         recognition.start();
                     } catch (e) {
@@ -302,9 +319,6 @@ document.addEventListener("DOMContentLoaded", () => {
                     }
                 }
             } else {
-                if (ws && ws.readyState === WebSocket.OPEN) {
-                    ws.send(JSON.stringify({ type: "wake_up" }));
-                }
                 setMode("listening", "Listening to PC microphone...");
             }
         });
