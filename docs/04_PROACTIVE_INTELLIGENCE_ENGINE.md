@@ -8,14 +8,54 @@ Traditional proactive assistants fail because they follow simplistic, annoying h
 
 1. **Reads the Room**: Observes whether you are hyper-focused, frustrated, relaxed, or away from your desk.
 2. **Has an Internal Life**: Observes things quietly without always needing to blurt them out.
-3. **Uses Scaled Escalation**: Starts with subtle non-verbal cues (a glance, a gentle chime, a visual note) before speaking aloud.
+3. **Uses Scaled Escalation**: Starts with subtle non-verbal cues before speaking aloud.
 4. **Maintains Conversational Memory**: Does not repeat the same observation twice in one day.
 
-In **Neumotron**, the Proactive Intelligence Engine is governed by a **Heartbeat Cognitive Loop** and an **Interruption Arbiter**.
+In **Priya**, the Proactive Intelligence Engine is governed by a **Heartbeat Cognitive Loop**, a **Real-Time Syntax Sentinel**, and an **Interruption Arbiter**.
 
 ---
 
-## 2. Sensory Perception Vectors
+## 2. Real-Time AST + Gemini Semantic Code Sentinel
+
+Priya includes an autonomous, real-time background watcher for developer workspaces (`backend/engine/proactive_companion.py`).
+
+```text
+       File Saved (.py) / Active Editor Query
+                         │
+                         ▼
+             [Python AST Parser (ast.parse)]
+                         │
+           ┌─────────────┴─────────────┐
+           ▼                           ▼
+    [Clean AST Tree]             [SyntaxError Caught]
+           │                           │
+     (Silent / Clean)            [Gemini Semantic Diagnosis]
+                                 • Dissects exact syntax error
+                                 • Natural human speech (no "underscore" robotic speech)
+                                 • Generates precise solution
+                                       │
+                                       ▼
+                         [Autonomous Vocal Alert]
+                         "Heads up, in media control on line 54, ef is a typo
+                          for def. Say 'Priya fix it' to solve it."
+                                       │
+                                       ▼
+                         [Autonomous Code Auto-Fix]
+                         • "Priya fix it" triggers validated repair
+                         • Compiles candidate with ast.parse() before disk write
+                         • Writes back to file & confirms aloud
+```
+
+### Key Capabilities of the Syntax Sentinel:
+1. **Zero-Latency File Detection**: Scans workspace `.py` files in under 30ms using `os.path.getmtime` and immediate AST compilation.
+2. **Gemini Semantic Diagnosis**: Eliminates brittle hardcoded regex rules. Recognizes ANY Python mistake (misspelled keywords like `ef` $\rightarrow$ `def`, unclosed brackets, bad indentation, invalid decorators, broken f-strings) and generates human conversational speech.
+3. **Speech Sanitizer for Code**: Strips raw programming symbols (`_`, `()`, `{}`) so the text-to-speech engine never pronounces *"underscore underscore"* or *"open paren close paren"*.
+4. **Universal Auto-Repair**: Saying *"Priya fix it"* or *"solve the error"* synthesizes the corrected line, verifies that the full file compiles cleanly via `ast.parse()`, writes the fix to disk, and confirms aloud.
+5. **Real-Time Screen Query**: Asking *"What is the issue on my screen right now?"* dynamically inspects the active window title to identify the exact file currently in focus and runs a live scan with zero stale cache.
+
+---
+
+## 3. Sensory Perception Vectors
 
 Every 45 seconds, the background heartbeat evaluates a multidimensional telemetry snapshot:
 
