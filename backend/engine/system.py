@@ -101,26 +101,7 @@ def toggle_mute() -> str:
     return "Toggled mute."
 
 
-# Common Windows desktop applications
-APPS = {
-    "notepad": "notepad.exe",
-    "calculator": "calc.exe",
-    "calc": "calc.exe",
-    "cmd": "cmd.exe",
-    "command prompt": "cmd.exe",
-    "terminal": "powershell.exe",
-    "powershell": "powershell.exe",
-    "explorer": "explorer.exe",
-    "file explorer": "explorer.exe",
-    "files": "explorer.exe",
-    "task manager": "taskmgr.exe",
-    "paint": "mspaint.exe",
-    "code": "code",
-    "vs code": "code",
-    "vscode": "code",
-    "chrome": "chrome",
-    "edge": "msedge",
-}
+from libraries.applibrary import APPS
 
 
 def launch_application(command: str) -> str:
