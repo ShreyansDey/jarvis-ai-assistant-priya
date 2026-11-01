@@ -18,11 +18,22 @@ PRIYA_VOICE = "en-IN-NeerjaNeural"
 _speech_lock = threading.Lock()
 _speech_callback = None
 _is_speaking_flag = False
+_speech_muted = False
 
 
 def is_speaking() -> bool:
     """Returns True if Priya is currently playing speech through the speakers."""
     return _is_speaking_flag
+
+
+def set_speech_muted(muted: bool):
+    """Mutes/unmutes audio playback while maintaining text broadcast."""
+    global _speech_muted
+    _speech_muted = bool(muted)
+
+
+def is_speech_muted() -> bool:
+    return _speech_muted
 
 
 def set_speech_callback(callback):
@@ -73,6 +84,13 @@ def speak(text: str):
         return
 
     print(f"Priya: {text}", flush=True)
+
+    if _speech_muted:
+        import time
+        _notify_speech(True, text)
+        time.sleep(min(len(text) * 0.04, 2.0))
+        _notify_speech(False, "")
+        return
 
     with _speech_lock:
         # Immediately engage speaking lock so recognizers halt before network synthesis begins
