@@ -88,8 +88,10 @@ def process_command(command: str):
         return
 
     now = time.time()
+    clean_norm = clean_cmd.strip('?.! ').lower()
+    last_norm = (_last_command or "").strip('?.! ').lower()
     with _command_lock:
-        if clean_cmd.lower() == _last_command.lower() and (now - _last_command_time) < 2.0:
+        if clean_norm == last_norm and (now - _last_command_time) < 3.0:
             return
         _last_command = clean_cmd
         _last_command_time = now
@@ -267,26 +269,51 @@ def process_command(command: str):
         from engine.proactive_companion import set_syntax_sentinel
         speak(set_syntax_sentinel(False))
 
+    # 5.9 Rollback / Undo Last File Modification
+    elif any(k in command for k in [
+        "revert", "undo", "rollback", "revert that", "undo that", "revert file",
+        "rollback file", "restore file", "undo changes", "revert changes", "undo change"
+    ]):
+        from engine.revert_manager import revert_last_file_change
+        speak(revert_last_file_change())
+
     # 6.0 Code Error Fixing & Syntax Diagnostics
     elif any(k in command for k in [
         "fix the error", "fix it", "solve the error", "solve it",
         "correct the error", "correct it", "auto fix", "fix my code",
-        "fix this error", "fix error", "solve this error", "resolve error"
+        "fix this error", "fix error", "solve this error", "resolve error", "fix code", "fix this"
     ]):
-        from engine.proactive_companion import fix_current_code_issue
-        speak(fix_current_code_issue())
+        from engine.proactive_companion import agentic_fix_code
+        speak(agentic_fix_code(command))
 
     elif any(k in command for k in [
+        "identify the error", "identify error", "identify the errors", "identify errors",
+        "find the error", "find error", "find the bug", "find bug",
+        "check the error", "check my code", "check for error", "check for errors", "check code",
+        "debug my code", "debug code", "diagnose error", "diagnose code",
         "what is the issue", "what's the issue", "what issue", "issue on my screen",
         "what is the error", "what's the error", "what error", "which error",
-        "what was the error", "what is wrong", "what's wrong", "what happened",
+        "what was the error", "what is wrong with my code", "what's wrong with my code",
+        "what is wrong", "what's wrong", "what happened",
         "what did i do wrong", "what mistake", "where is the error",
         "how to solve", "how do i solve", "how to fix", "how do i fix",
         "where did i go wrong", "explain the error", "explain the issue",
         "tell me the error", "tell me what happened", "syntax error"
     ]):
-        from engine.proactive_companion import explain_current_code_issue
-        speak(explain_current_code_issue())
+        from engine.proactive_companion import diagnose_code_or_syntax_error
+        speak(diagnose_code_or_syntax_error(command))
+
+    # 6.1 Confidential Ghost Mode Social Media & Message Reader (WhatsApp & Instagram)
+    elif any(k in command for k in [
+        "check message", "check messages", "read message", "read messages",
+        "who messaged", "who texted", "any message", "any messages",
+        "unread message", "unread messages", "whatsapp message", "whatsapp messages",
+        "instagram message", "instagram messages", "insta message", "insta messages",
+        "check whatsapp", "read whatsapp", "check instagram", "read instagram",
+        "ghost mode message", "ninja mode message", "who sent message", "who sent me"
+    ]):
+        from libraries.ghost_notifications import announce_ghost_messages
+        speak(announce_ghost_messages(command))
 
     # 6. Conversational greetings & curious dialogue
     elif any(k in command for k in ["let's talk", "let's chat", "talk to me", "ask me something", "ask me a question", "ask me questions", "ask questions", "ask question", "you can ask", "ask me anything", "get to know me", "kuch baat karo", "kotha bolo"]):
@@ -306,6 +333,28 @@ def process_command(command: str):
         speak("Ami bhalo achi! Apni kemon achen?")
     elif "tum kya kar rahe ho" in command:
         speak("Main aapki help karne ke liye taiyaar hoon.")
+
+    # 6.5 OSINT Digital Footprint Sentinel
+    elif any(k in command for k in [
+        "where is my info", "where is my information", "where is my data",
+        "digital footprint", "osint", "exposed on the internet",
+        "exposed on internet", "leaked on the internet", "leaked on internet",
+        "published on the internet", "find my info online", "scan my digital footprint"
+    ]):
+        from libraries.osint import perform_full_osint_audit, format_osint_speech_summary
+        from engine.background_tasks import dispatch_background_task
+
+        def _run_scan():
+            audit = perform_full_osint_audit(target_name="Shreyans Dey", target_handle="shreyans")
+            return format_osint_speech_summary(audit)
+
+        dispatch_background_task(
+            task_name="digital_footprint_scan",
+            task_fn=_run_scan,
+            user_prompt="Where is my info exposed on the internet?",
+            estimated_seconds=15,
+            custom_intro="I'm running a digital footprint scan across the web for you now, Boss. It will take around 15 seconds. Feel free to keep chatting or working with me while I run this!"
+        )
 
     # 7. Weather check
     elif "weather" in command:
@@ -373,6 +422,30 @@ def process_command(command: str):
         elif action == "explain_clipboard":
             clip_text = get_clipboard_text()
             speak(explain_clipboard_content(clip_text))
+        elif action == "diagnose_code":
+            from engine.proactive_companion import diagnose_code_or_syntax_error
+            speak(diagnose_code_or_syntax_error(params.get("code_or_query", command)))
+        elif action == "fix_code":
+            from engine.proactive_companion import agentic_fix_code
+            speak(agentic_fix_code(params.get("code_or_query", command)))
+        elif action == "revert_code":
+            from engine.revert_manager import revert_last_file_change
+            speak(revert_last_file_change())
+        elif action == "osint_scan":
+            from libraries.osint import perform_full_osint_audit, format_osint_speech_summary
+            from engine.background_tasks import dispatch_background_task
+
+            def _run_scan():
+                audit = perform_full_osint_audit(target_name="Shreyans Dey", target_handle="shreyans")
+                return format_osint_speech_summary(audit)
+
+            dispatch_background_task(
+                task_name="digital_footprint_scan",
+                task_fn=_run_scan,
+                user_prompt=command,
+                estimated_seconds=15,
+                custom_intro="I'm scanning the web for your public digital footprint now, Boss. It should take about 15 seconds. Feel free to keep chatting with me while I investigate!"
+            )
         elif action == "media_play_pause":
             speak(play_pause_media())
         elif action == "media_next":
@@ -384,6 +457,12 @@ def process_command(command: str):
         else:
             # Natural conversational reply
             speech = intent.get("speech") or ask_gemini(command)
+            try:
+                from engine.memory import log_message
+                log_message("user", command)
+                log_message("priya", speech)
+            except Exception:
+                pass
             speak(speech)
 
 
