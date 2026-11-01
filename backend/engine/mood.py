@@ -12,11 +12,11 @@ def init_mood_table():
     with conn.cursor() as cur:
         cur.execute("""
         CREATE TABLE IF NOT EXISTS priya_mood (
-            id INT PRIMARY KEY DEFAULT 1,
+            id INT PRIMARY KEY DEFAULT 1 CHECK (id = 1),
             current_mood VARCHAR(32) NOT NULL DEFAULT 'caring',
-            affection INT DEFAULT 50 CHECK(affection BETWEEN 0 AND 100),
-            patience INT DEFAULT 85 CHECK(patience BETWEEN 0 AND 100),
-            last_interaction TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+            affection INT DEFAULT 50 CHECK (affection BETWEEN 0 AND 100),
+            patience INT DEFAULT 85 CHECK (patience BETWEEN 0 AND 100),
+            last_interaction TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP,
             mood_reason TEXT DEFAULT 'Feeling relaxed, friendly, and ready to assist.'
         );
         INSERT INTO priya_mood (id, current_mood, affection, patience, mood_reason)
