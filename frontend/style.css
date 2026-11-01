@@ -356,6 +356,9 @@ body {
     width: 400px;
     display: flex;
     flex-direction: column;
+    gap: 14px;
+    max-height: 100%;
+    overflow: hidden;
 }
 
 /* Glassmorphism Panels */
@@ -414,10 +417,11 @@ body {
 
 .panel-chat {
     flex: 1;
+    min-height: 180px;
     display: flex;
     flex-direction: column;
-    gap: 14px;
-    min-height: 480px;
+    gap: 10px;
+    overflow: hidden;
 }
 
 /* Header & Controls */
@@ -504,6 +508,7 @@ header {
 .modebtn {
     pointer-events: none;
     cursor: default;
+    -webkit-user-select: none;
     user-select: none;
 }
 
@@ -872,6 +877,7 @@ header {
         transform: none;
         width: auto;
     }
+}
 
 .fill-pat { width: 85%; }
 
@@ -881,28 +887,150 @@ header {
     gap: 14px;
 }
 
-.voice-bubble {
+.voice-bubble, .voice-bubble-ai {
+    display: block;
+    width: 100%;
+    box-sizing: border-box;
     padding: 10px 14px;
     border-radius: 8px;
-    background: rgba(4, 20, 22, 0.65);
+    font-size: 13px;
+    line-height: 1.5;
+    word-break: break-word;
+    overflow-wrap: break-word;
+    flex-shrink: 0;
+}
+
+.voice-bubble {
+    background: rgba(4, 20, 22, 0.7);
     border: 1px solid rgba(130, 255, 200, 0.25);
     color: #E3F4EE;
-    font-size: 13px;
-    line-height: 1.4;
-    min-height: 38px;
-    display: flex;
-    align-items: center;
 }
 
 .voice-bubble-ai {
-    padding: 10px 14px;
-    border-radius: 8px;
     background: rgba(91, 245, 160, 0.1);
     border: 1px solid rgba(130, 255, 200, 0.4);
     color: var(--c);
-    font-size: 13px;
-    line-height: 1.4;
-    min-height: 38px;
-    display: flex;
-    align-items: center;
 }
+
+
+
+
+/* Dock Input Form Row */
+
+.dock-input-row {
+
+    display: flex;
+
+    align-items: center;
+
+    gap: 10px;
+
+    width: 100%;
+
+}
+
+
+
+.dock-text-input {
+
+    background: transparent;
+
+    border: none;
+
+    outline: none;
+
+    color: #FFFFFF;
+
+    font-family: 'Space Grotesk', system-ui, sans-serif;
+
+    font-size: 15px;
+
+    line-height: 1.4;
+
+    caret-color: var(--c);
+
+    flex: 1;
+
+    min-width: 260px;
+
+}
+
+
+
+.dock-text-input::placeholder {
+
+    color: #A8CDC2;
+
+    opacity: 0.75;
+
+}
+
+
+
+.dock-action-btn {
+
+    background: rgba(91, 245, 160, 0.12);
+
+    border: 1px solid rgba(130, 255, 200, 0.35);
+
+    border-radius: 50%;
+
+    width: 34px;
+
+    height: 34px;
+
+    display: flex;
+
+    align-items: center;
+
+    justify-content: center;
+
+    color: var(--c);
+
+    cursor: pointer;
+
+    transition: all 0.2s ease;
+
+    padding: 0;
+
+    flex-shrink: 0;
+
+}
+
+
+
+.dock-action-btn:hover {
+
+    background: rgba(91, 245, 160, 0.25);
+
+    border-color: var(--c);
+
+    transform: translateY(-1px);
+
+}
+
+
+
+/* Scrollable Dialogue Stream - Hidden Scrollbar */
+.dialogue-feed {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    flex: 1;
+    overflow-y: auto;
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+    padding-right: 2px;
+}
+
+.dialogue-feed::-webkit-scrollbar {
+    display: none;
+    width: 0;
+    height: 0;
+}
+
+.panel-mood {
+    flex-shrink: 0;
+    padding: 14px 18px;
+}
+
