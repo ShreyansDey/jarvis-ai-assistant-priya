@@ -76,6 +76,7 @@ def start_priya():
         pass
 
     set_engine_awake(False)
+    _printed_state = None
 
     while True:
         # Strict Half-Duplex: Pause listening while Priya is speaking so her own voice doesn't loop back
@@ -85,7 +86,9 @@ def start_priya():
 
         with get_microphone() as source:
             if not _is_engine_awake:
-                print("\nListening for wake word.....", flush=True)
+                if _printed_state != "idle":
+                    print("\n[Priya]: Standing by. Say 'Hey Priya' or type in the Web HUD...", flush=True)
+                    _printed_state = "idle"
                 _notify("idle", "Standing by. Say 'Hey Priya' to speak.")
                 # Crisp 0.65s pause threshold so short commands like 'pause', 'resume' trigger instantly
                 r.pause_threshold = 0.65
@@ -94,25 +97,31 @@ def start_priya():
                 except Exception:
                     continue
             else:
-                print("\nListening for your command (follow-up mode).....", flush=True)
+                if _printed_state != "listening":
+                    print("\n[Priya]: Listening for your command (follow-up mode)...", flush=True)
+                    _printed_state = "listening"
                 _notify("listening", "Listening to your voice...")
                 r.pause_threshold = 0.85
                 try:
                     # Generous 14-second follow-up window so user has ample time to speak
                     audio = r.listen(source, timeout=14, phrase_time_limit=10)
                 except sr.WaitTimeoutError:
-                    print("\n[Follow-up timeout] Returning to standby.", flush=True)
+                    print("\n[Priya]: Follow-up timed out. Returning to standby.", flush=True)
+                    _printed_state = "timeout"
                     set_engine_awake(False)
+                    _notify("idle", "Standing by. Say 'Hey Priya' to speak.")
                     continue
-                except Exception:
-                    set_engine_awake(False)
+                except Exception as e:
+                    # Transient microphone buffer notice - stay awake and retry
+                    time.sleep(0.25)
                     continue
 
             try:
                 _notify("thinking", "Processing speech...")
                 text = r.recognize_google(audio).lower()
-                print(f"Heard: {text}", flush=True)
-                _notify("thinking", f'Heard: "{text}"', {"heard": text})
+                print(f"\n[You]: {text}", flush=True)
+                _printed_state = "processing"
+                _notify("thinking", f'Heard: "{text}"', {"heard": text, "from_terminal": True})
 
                 # 1. Standby / Sleep commands from user
                 if any(w in text for w in ["that's all", "thank you", "thanks", "go to sleep", "sleep", "standby", "dismiss"]):
@@ -131,10 +140,16 @@ def start_priya():
                     "stop song", "stop the song", "stop playing", "stop video", "stop the video",
                     "mute", "unmute",
                     # Active code error & diagnostics bypass
+                    "revert", "undo", "rollback", "revert that", "undo that", "revert file",
                     "fix it", "fix the error", "fix this", "solve it", "solve the error", "auto fix",
+                    "identify the error", "identify error", "identify the errors", "find the error", "find error", "find the bug",
+                    "check the error", "check my code", "check for errors", "debug my code", "debug code",
                     "what is the issue", "what's the issue", "what issue", "what is wrong", "what's wrong",
                     "what happened", "what did i do wrong", "what mistake", "what was the error",
-                    "what is the error", "what's the error", "explain the error", "explain the issue"
+                    "what is the error", "what's the error", "explain the error", "explain the issue",
+                    # Ghost mode social media bypass
+                    "check messages", "check my messages", "read messages", "who messaged", "who texted",
+                    "unread messages", "whatsapp messages", "check whatsapp", "read whatsapp", "check instagram"
                 ]):
                     process_command(text)
                     set_engine_awake(True)
@@ -159,6 +174,8 @@ def start_priya():
                         if cmd and len(cmd) > 2:
                             # User spoke wake word + command in one breath
                             process_command(cmd)
+                            set_engine_awake(True)
+                            _notify("listening", "Listening to your voice...")
                         else:
                             # Wake word only (e.g. "Hey Priya") -> greet and stay awake for follow-up
                             try:
@@ -187,10 +204,14 @@ def start_priya():
                                 speak(random.choice(options))
                             except Exception:
                                 speak("I'm listening!")
+                            set_engine_awake(True)
+                            _notify("listening", "Listening to your voice...")
 
                 # 4. Active Mode: continuous back-and-forth conversation (stays awake)
                 else:
                     process_command(text)
+                    set_engine_awake(True)
+                    _notify("listening", "Listening to your voice...")
                     # Remains awake! You can speak your next follow-up immediately.
 
             except sr.UnknownValueError:
