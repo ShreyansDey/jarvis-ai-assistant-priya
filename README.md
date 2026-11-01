@@ -3,9 +3,10 @@
 [![Status](https://img.shields.io/badge/Status-Active%20Development-blue.svg)](#)
 [![Python](https://img.shields.io/badge/Python-3.11+-3776AB.svg?logo=python&logoColor=white)](#)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
-[![Visibility](https://img.shields.io/badge/Visibility-Private-red.svg)](#)
+[![PostgreSQL](https://img.shields.io/badge/PostgreSQL-16+-336791.svg?logo=postgresql&logoColor=white)](#)
+[![FastAPI](https://img.shields.io/badge/FastAPI-0.100+-009688.svg?logo=fastapi&logoColor=white)](#)
 
-> **Priya** is an advanced, emotionally intelligent, proactive AI desktop assistant and system orchestrator. Unlike conventional passive voice assistants, Priya is context-aware, possesses situational agency, speaks with natural human intonation, and executes complex system actions across your operating system.
+> **Priya** is a hyper-personalized, emotionally intelligent, proactive AI desktop companion and autonomous system orchestrator designed for Windows 11. Unlike conventional passive voice assistants, Priya possesses situational awareness, developer agency, contextual memory, and a real-time glassmorphic Web HUD interface.
 
 ---
 
@@ -14,27 +15,46 @@
 ### 1. 🎙️ Natural Human Vocal Intelligence
 * Powered by **Microsoft Azure Neural Voice Engine** (`en-IN-NeerjaNeural`).
 * Lifelike cadence, natural breathing, micro-pauses, and authentic conversational warmth with zero robotic artifacting.
-* Dual-mode audio pipeline with automatic Bluetooth headset and PC microphone arbitration.
+* Dual-mode audio pipeline with automatic Bluetooth headset arbitration and persistent follow-up conversational windows.
 
-### 2. 🧠 Universal Multilingual Brain (Gemini Flash-Lite)
-* Autonomous intent router capable of parsing natural, colloquial speech across **English, Hindi, and Bengali**.
-* Seamless tool dispatching: turns freeform natural speech into deterministic, type-safe Python function calls.
-* Conversational fallback with tailored personality, wit, and emotional resonance.
+### 2. 🧠 Multi-Provider Resilient LLM Brain
+* Primary brain powered by **Google Gemini 2.5 Flash-Lite** with structured JSON output and intent classification.
+* Automatic high-availability failover to **Groq Cloud** (`openai/gpt-oss-120b` and `qwen/qwen3.8-27b`) during connection hitches or latency spikes.
+* Universal multilingual understanding across **English, Hindi, and Bengali**.
 
-### 3. 💻 Deep Operating System Agency
-* **Filesystem Automation**: Automatic categorization and organization of messy directories (Downloads, Documents), deep filesystem search across drives.
-* **Process Supervision & Telemetry**: Real-time CPU, RAM, and battery analytics; detects and terminates resource hogs.
-* **Desktop & Window Management**: Instant workspace minimization ("Boss Key"), active foreground window awareness.
-* **Hardware Controls**: Granular system volume management, desktop screen capture, and instant workstation locking.
+### 3. 🖥️ Cybernetic Glassmorphic Web HUD Interface
+* Unified **HTML5 / CSS3 / Vanilla JS** dark-mode HUD served via **FastAPI** (`http://localhost:8000`).
+* **Persistent Bi-Directional WebSocket**: Live dialogue bubbles, real-time speech state sync, and animated avatar modes (*Idle, Listening, Thinking, Speaking, Alert*).
+* **Live Telemetry & Diagnostics**: Real-time CPU, RAM, and hardware metrics broadcast every 2 seconds.
+* **Interactive Mic & Mute Controls**: One-click audio input with optional silent mode toggle.
 
-### 4. 🏗️ Autonomous Project Architect
-* Generates, scaffolds, writes, and tests complete multi-file software projects on voice command.
-* Multi-language support: Python, C, C++, Java, JavaScript, and Modern Web.
-* Direct integration with development environments and interactive program execution loops.
+### 4. 💖 Dynamic Emotional State & Mood Engine
+* PostgreSQL-backed emotional telemetry tracking **Affection** (0-100) and **Patience** (0-100).
+* Six distinct personality states: *Caring, Playful, Professional, Sarcastic, Flirty, and Cranky*.
+* Context-sensitive mood triggers that adapt Priya's tone, pacing, and dialogue to Shreyans's workload and interactions.
 
-### 5. 🗄️ Persistent Episodic Memory & Emotions *(In Development)*
-* Multi-tier SQLite memory architecture tracking user habits, preferences, and project history.
-* Sentiment and mood tracking to dynamically adjust tone and empathy based on user workload.
+### 5. 🛡️ Proactive Companion & Syntax Sentinel
+* **Active Screen & Editor Watcher**: Background sentinel monitoring open VS Code / IDE files for syntax errors using Python's AST compiler.
+* **Contextual Roasting & Banter**: Priya observes active window titles (YouTube, Reddit, Chess, Coding) and delivers witty, affectionate commentary when you take breaks or get stuck.
+* **Spontaneous Check-ins**: Non-intrusive alerts when you are idle or away from your desk.
+
+### 6. 🔧 Agentic Code Repair & Atomic Revert Engine
+* **Autonomous Error Diagnosis**: Prioritizes active screen files, live workspace files, and clipboard snippets.
+* **One-Click Autonomous Fix**: Say *"Priya fix it"* to let Priya create an atomic shadow backup, repair syntax errors, and validate with AST before saving.
+* **Instant Rollback / Undo**: Say *"Priya, revert"* or *"undo"* to instantly restore the exact pre-edit snapshot from `.priya_undo/`.
+
+### 7. 🕵️‍♂️ Confidential Ghost Mode Social Media Reader
+* **Zero Read Receipts / No Blue Ticks**: Reads unread messages from WhatsApp Desktop, WhatsApp Web, and Instagram Direct via Windows accessibility nodes (UIAutomation) and tab indicators.
+* **STRICTLY Never Clicks or Focuses**: Chat conversations are never opened, keeping your status completely unread for the sender.
+* **100% Confidential**: Zero third-party cloud uploads; all message previews are handled in-memory.
+
+### 8. 🔍 OSINT Digital Footprint Sentinel & Background Tasks
+* **Developer Footprint Scanner**: Audits public developer footprints across GitHub, CodeChef, HackerRank, Dev.to, LeetCode, Gravatar, and Reddit.
+* **Asynchronous Task Worker**: Dispatches long-running background investigations with upfront time estimates and proactive voice callbacks upon completion.
+
+### 9. 🗄️ PostgreSQL Episodic & Semantic Memory
+* Enterprise PostgreSQL architecture (`priya_db`) with relational migrations (`001_initial_schema.sql`, `002_mood_tracker.sql`).
+* Long-term memory extraction retaining personal preferences, relationships, college routines, and coding milestones.
 
 ---
 
@@ -43,19 +63,65 @@
 ```text
 AI_assistant/
 │
-├── docs/                      # Architectural specifications & SRS documents
-├── backend/                   # Core Python Assistant Engines
-│   ├── engine/                # Speech, LLM, commands, memory, audio engines
-│   ├── libraries/             # Media, sites, and wake-word definitions
-│   ├── migrations/            # PostgreSQL database migrations
-│   └── server.py              # FastAPI server & WebSocket hub
-├── frontend/                  # Glassmorphic cybernetic HUD interface
-├── main.py                    # Unified application lifecycle entry point
+├── backend/                   # Python Core Engine & Services
+│   ├── engine/                # Core assistant intelligence
+│   │   ├── apis.py            # Gemini & Groq multi-provider integration
+│   │   ├── audio.py           # Azure Neural TTS & STT voice pipeline
+│   │   ├── background_tasks.py# Async background job dispatcher
+│   │   ├── commands.py        # Central intent & system command routing
+│   │   ├── memory.py          # PostgreSQL episodic memory interface
+│   │   ├── mood.py            # Emotional state & affection tracker
+│   │   ├── orchestrator.py    # Voice loop, standby arbiter & bypass filter
+│   │   ├── proactive_companion.py # Syntax sentinel & proactive companion
+│   │   ├── project_architect.py # Autonomous multi-file project generator
+│   │   ├── revert_manager.py  # Atomic snapshot & rollback engine (.priya_undo)
+│   │   └── system.py          # Windows OS automation & process supervision
+│   ├── libraries/             # Specialized capabilities
+│   │   ├── ghost_notifications.py # WhatsApp & Instagram Ghost Mode reader
+│   │   ├── osint.py           # Digital footprint sentinel
+│   │   ├── media_control.py   # Media playback & YouTube audio streaming
+│   │   └── sitelibrary.py     # Desktop application & site registries
+│   ├── migrations/            # PostgreSQL database schemas
+│   │   ├── 001_initial_schema.sql
+│   │   └── 002_mood_tracker.sql
+│   └── server.py              # FastAPI server & WebSocket HUD hub
+│
+├── frontend/                  # Glassmorphic Web HUD interface
+│   ├── assets/                # Avatar animations & audio cues
+│   ├── index.html             # HUD layout & metric widgets
+│   ├── style.css              # Cybernetic glassmorphic design system
+│   └── app.js                 # WebSocket client, metric sync & voice UI
+│
+├── main.py                    # Unified application startup script
 └── requirements.txt           # Python dependencies
 ```
 
 ---
 
-## 👤 Author
-* **Shreyans Dey** — *Architect & Lead Developer*
+## 🚀 Getting Started
 
+### Prerequisites
+1. **Python 3.11+**
+2. **PostgreSQL 15+** running locally with database `priya_db`.
+3. Valid API Keys in `.env`:
+   - `GEMINI_API_KEY`
+   - `GROQ_API_KEY` (optional, for failover)
+   - `AZURE_SPEECH_KEY` & `AZURE_SPEECH_REGION` (optional, for Azure Neural TTS)
+
+### Installation & Launch
+```bash
+# 1. Activate virtual environment
+.venv\Scripts\activate
+
+# 2. Install dependencies
+pip install -r requirements.txt
+
+# 3. Launch Unified Assistant & Web HUD
+python backend/server.py
+```
+Open **`http://localhost:8000`** in any browser to access the Priya Cybernetic HUD.
+
+---
+
+## 👤 Author
+* **Shreyans Dey** (*Shaan / Boss*) — *Architect & Lead Developer*
