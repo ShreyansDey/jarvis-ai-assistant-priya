@@ -150,7 +150,26 @@
                 </button>
                 <div class="dock-content">
                     <div id="dock-mode-label" class="mono dock-label">STANDING BY</div>
-                    <p id="dock-caption" class="dock-text">Say "Hey Priya" to speak.</p>
+                    <form id="dock-chat-form" class="dock-input-row" onsubmit="return false;">
+                        <input type="text" id="dock-text-input" class="dock-text-input" placeholder="Say 'Hey Priya' or type a command..." autocomplete="off">
+                        <button type="submit" id="dock-send-btn" class="dock-action-btn" aria-label="Send message" title="Send (Enter)">
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                                <line x1="22" y1="2" x2="11" y2="13"></line>
+                                <polygon points="22 2 15 22 11 13 2 9 22 2"></polygon>
+                            </svg>
+                        </button>
+                        <button type="button" id="voice-mute-btn" class="dock-action-btn" aria-label="Toggle Priya spoken voice" title="Toggle Priya spoken voice">
+                            <svg id="voice-unmuted-svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                                <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+                                <path d="M19.07 4.93a10 10 0 0 1 0 14.14M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+                            </svg>
+                            <svg id="voice-muted-svg" style="display:none;" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                                <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+                                <line x1="23" y1="9" x2="17" y2="15"></line>
+                                <line x1="17" y1="9" x2="23" y2="15"></line>
+                            </svg>
+                        </button>
+                    </form>
                 </div>
             </div>
         </div>
@@ -199,8 +218,21 @@
 
         </aside>
 
-        <!-- Right Column: Emotional State & Memory Vault -->
+        <!-- Right Column: Emotional State & Dialogue Stream -->
         <section class="col-right">
+
+            <!-- Neural Dialogue Stream Panel -->
+            <div class="panel panel-chat">
+                <div class="chat-header">
+                    <span class="lbl">Neural Dialogue Stream</span>
+                    <span class="mono header-badge">SYNCED</span>
+                </div>
+                <div id="dialogue-feed" class="dialogue-feed">
+                    <div class="voice-bubble-ai">
+                        Priya: Hello Shreyans! I'm active and listening. Speak or type anytime.
+                    </div>
+                </div>
+            </div>
 
             <!-- Cognitive & Emotional State -->
             <div class="panel panel-mood">
