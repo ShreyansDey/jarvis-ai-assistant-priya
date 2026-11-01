@@ -4,6 +4,7 @@ Connects the HTML5/CSS3 frontend HUD to the Python engine core and PostgreSQL me
 """
 import os
 import sys
+import re
 import json
 import asyncio
 from typing import List
@@ -90,21 +91,44 @@ def broadcast_state(mode: str, caption: str = "", metadata: dict = None):
         except Exception:
             pass
 
+def broadcast_dialogue(sender: str, text: str):
+    """Broadcasts dialogue bubbles to all connected Web HUD clients."""
+    global server_loop
+    if manager.active_connections and server_loop and server_loop.is_running():
+        try:
+            asyncio.run_coroutine_threadsafe(
+                manager.broadcast({
+                    "type": "dialogue",
+                    "sender": sender,
+                    "text": text
+                }),
+                server_loop
+            )
+        except Exception:
+            pass
+
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     global server_loop
     server_loop = asyncio.get_running_loop()
     worker_task = asyncio.create_task(metrics_worker())
 
-    from engine.orchestrator import set_state_callback
+    from engine.orchestrator import set_state_callback, is_engine_awake
     from engine.audio import set_speech_callback
 
     set_state_callback(broadcast_state)
-    set_speech_callback(lambda is_speaking, text: broadcast_state(
-        "speaking" if is_speaking else "idle",
-        f"Priya: {text}" if is_speaking else "Standing by. Say 'Hey Priya' to speak.",
-        {"speaking": is_speaking, "text": text}
-    ))
+
+    def handle_speech_event(is_speaking: bool, text: str):
+        if is_speaking:
+            broadcast_state("speaking", f"Priya: {text}", {"speaking": True, "text": text})
+            broadcast_dialogue("priya", text)
+        else:
+            if is_engine_awake():
+                broadcast_state("listening", "Listening to your voice...", {"speaking": False, "listening": True})
+            else:
+                broadcast_state("idle", "Standing by. Say 'Hey Priya' to speak.", {"speaking": False})
+
+    set_speech_callback(handle_speech_event)
 
     yield
     worker_task.cancel()
@@ -125,13 +149,61 @@ frontend_dir = os.path.join(project_root, "frontend")
 # Command Request Schema
 class CommandRequest(BaseModel):
     command: str
+    mute_speech: bool = False
+
+_chat_session_active = False
 
 @app.post("/api/command")
 async def execute_command(req: CommandRequest):
     """Executes a command and speaks response aloud."""
+    global _chat_session_active
     cmd = req.command.strip()
     if not cmd:
         return {"status": "error", "reply": "Empty command"}
+
+    from engine.audio import set_speech_muted
+    set_speech_muted(req.mute_speech)
+
+    print(f"\n[Web HUD / You]: {cmd}", flush=True)
+    broadcast_dialogue("user", cmd)
+
+    from engine.orchestrator import set_engine_awake
+    cmd_lower = cmd.lower()
+    has_wake = "hey priya" in cmd_lower or "priya" in cmd_lower
+    is_sleep_cmd = any(w in cmd_lower for w in ["go to sleep", "sleep", "standby", "dismiss", "goodbye", "bye priya", "that's all"])
+
+    if is_sleep_cmd:
+        _chat_session_active = False
+        set_engine_awake(False)
+        from engine.audio import speak
+        sleep_msg = "Going on standby. Call me if you need me, Boss!"
+        speak(sleep_msg)
+        broadcast_dialogue("priya", sleep_msg)
+        broadcast_state("idle", "Standing by. Say 'Hey Priya' to speak.")
+        return {"status": "sleep", "reply": sleep_msg}
+
+    # Session gate: First message requires wake word, subsequent conversation stays active!
+    if not _chat_session_active:
+        if not has_wake:
+            stand_reply = "I'm on standby, Boss. Say or type 'Hey Priya' first to wake me up!"
+            print("[Priya]: Standby — wake word required.", flush=True)
+            broadcast_dialogue("priya", stand_reply)
+            broadcast_state("idle", "Standing by. Say 'Hey Priya' to speak.")
+            return {"status": "standby", "reply": stand_reply}
+        else:
+            _chat_session_active = True
+            set_engine_awake(True)
+            clean_exec = re.sub(r'^(hey\s+)?priya\b[,:\s]*', '', cmd, flags=re.IGNORECASE).strip()
+            if not clean_exec:
+                from engine.audio import speak
+                speak("Hey! I'm listening. What's on your mind?")
+                return {"status": "awake"}
+            cmd = clean_exec
+    else:
+        # Session is already active! Clean any accidental leading wake word
+        clean_exec = re.sub(r'^(hey\s+)?priya\b[,:\s]*', '', cmd, flags=re.IGNORECASE).strip()
+        if clean_exec:
+            cmd = clean_exec
 
     broadcast_state("thinking", f'Thinking: "{cmd}"', {"heard": cmd})
     import threading
@@ -156,6 +228,7 @@ async def get_system_status():
 
 @app.websocket("/ws")
 async def websocket_endpoint(websocket: WebSocket):
+    global _chat_session_active
     await manager.connect(websocket)
     try:
         # Immediately sync current status & memory to newly connected client
@@ -180,6 +253,8 @@ async def websocket_endpoint(websocket: WebSocket):
             try:
                 msg = json.loads(data)
                 if msg.get("type") == "wake_up":
+                    print("\n[Web HUD]: Mic button clicked — waking Priya up.", flush=True)
+                    _chat_session_active = True
                     from engine.orchestrator import set_engine_awake
                     from engine.audio import speak
                     set_engine_awake(True)
@@ -187,14 +262,59 @@ async def websocket_endpoint(websocket: WebSocket):
 
                 elif msg.get("type") == "user_command":
                     cmd = msg.get("command", "").strip()
+                    mute = bool(msg.get("mute_speech", False))
+                    from engine.audio import set_speech_muted
+                    set_speech_muted(mute)
                     if cmd:
+                        print(f"\n[Web HUD / You]: {cmd}", flush=True)
+                        broadcast_dialogue("user", cmd)
+
                         from engine.orchestrator import set_engine_awake
-                        if any(w in cmd.lower() for w in ["hey priya", "priya"]):
-                            set_engine_awake(True)
+                        cmd_lower = cmd.lower()
+                        has_wake = "hey priya" in cmd_lower or "priya" in cmd_lower
+                        is_sleep_cmd = any(w in cmd_lower for w in ["go to sleep", "sleep", "standby", "dismiss", "goodbye", "bye priya", "that's all"])
+
+                        if is_sleep_cmd:
+                            _chat_session_active = False
+                            set_engine_awake(False)
+                            from engine.audio import speak
+                            sleep_msg = "Going on standby. Call me if you need me, Boss!"
+                            speak(sleep_msg)
+                            broadcast_dialogue("priya", sleep_msg)
+                            broadcast_state("idle", "Standing by. Say 'Hey Priya' to speak.")
+                            continue
+
+                        # First message in standby requires wake word; once awake, conversation stays active!
+                        if not _chat_session_active:
+                            if not has_wake:
+                                stand_reply = "I'm on standby, Boss. Say or type 'Hey Priya' first to wake me up!"
+                                print("[Priya]: Standby — wake word required.", flush=True)
+                                broadcast_dialogue("priya", stand_reply)
+                                broadcast_state("idle", "Standing by. Say 'Hey Priya' to speak.")
+                                continue
+                            else:
+                                _chat_session_active = True
+                                set_engine_awake(True)
+                                clean_exec = re.sub(r'^(hey\s+)?priya\b[,:\s]*', '', cmd, flags=re.IGNORECASE).strip()
+                                if not clean_exec:
+                                    from engine.audio import speak
+                                    speak("Hey! I'm listening. What's on your mind?")
+                                    continue
+                                cmd = clean_exec
+                        else:
+                            clean_exec = re.sub(r'^(hey\s+)?priya\b[,:\s]*', '', cmd, flags=re.IGNORECASE).strip()
+                            if clean_exec:
+                                cmd = clean_exec
+
                         broadcast_state("thinking", f'Thinking: "{cmd}"', {"heard": cmd})
                         import threading
                         from engine.commands import process_command
                         threading.Thread(target=process_command, args=(cmd,), daemon=True).start()
+
+                elif msg.get("type") == "toggle_mute":
+                    mute = bool(msg.get("mute_speech", False))
+                    from engine.audio import set_speech_muted
+                    set_speech_muted(mute)
             except Exception as e:
                 print(f"WS error: {e}")
     except WebSocketDisconnect:
