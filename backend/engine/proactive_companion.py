@@ -15,6 +15,7 @@ from ctypes import wintypes
 import datetime
 import random
 import threading
+from typing import Optional, Dict, List
 from engine.audio import speak, is_speaking
 
 user32 = ctypes.windll.user32
@@ -37,7 +38,7 @@ _stop_event = threading.Event()
 
 # Cooldown Timers
 _last_remark_time = time.time()
-REMARK_COOLDOWN_SECONDS = 400.0  # ~6.5 minutes between spontaneous remarks
+REMARK_COOLDOWN_SECONDS = 90.0  # 1.5 minutes cooldown between spontaneous remarks
 _last_idle_alert_time = 0.0
 
 # Window tracking
@@ -135,36 +136,112 @@ def scan_active_workspace_for_syntax_errors() -> dict:
 
 def explain_current_code_issue() -> str:
     """Generates an immediate, clear spoken explanation of the active syntax error and how to solve it."""
-    global _last_syntax_error
-    # Always scan live workspace first so there is zero stale cache
+    return diagnose_code_or_syntax_error()
+
+
+def diagnose_code_or_syntax_error(query: str = "") -> str:
+    """Intelligently detects and explains errors across active screen/editor, workspace, or clipboard."""
+    q = (query or "").strip().lower()
+    is_asking_screen = any(w in q for w in ["screen", "on screen", "my screen", "window", "editor", "file", "current screen"])
+
+    # 1. Priority 1: Check Active Editor File on screen first!
+    active_file = get_active_editor_file()
+    if active_file and active_file.endswith(".py"):
+        err = _check_python_syntax(active_file)
+        if err:
+            global _last_syntax_error
+            _last_syntax_error = err
+            desc = err.get("desc", "")
+            sol = err.get("solution", "")
+            return f"On your screen: {desc} {sol}".strip()
+
+    # 2. Priority 2: Scan live workspace files for syntax errors
     live_err = scan_active_workspace_for_syntax_errors()
     if live_err:
         _last_syntax_error = live_err
+        desc = live_err.get("desc", "")
+        sol = live_err.get("solution", "")
+        return f"{desc} {sol}".strip()
 
-    err = get_last_syntax_error()
-    if not err:
-        return "I scanned your workspace and your Python files compile cleanly. Everything looks good!"
+    # 3. Priority 3: Check direct query for embedded code snippet
+    if any(c in query for c in ["def ", "class ", "import ", "{", "}", ";", "Traceback", "SyntaxError", "Error:"]) and len(query) > 25:
+        try:
+            from engine.apis import ask_gemini
+            prompt = (
+                f"You are Priya, a sharp AI coding assistant for Shreyans. "
+                f"Analyze this code or error snippet:\n\"\"\"{query}\"\"\"\n"
+                f"Identify the exact error or bug, the line/symbol causing it, and give a 1-2 sentence spoken fix."
+            )
+            return ask_gemini(prompt)
+        except Exception:
+            pass
 
-    if err.get("solution") and "Say 'Priya fix it'" not in err.get("desc", ""):
-        return f"{err['desc']} {err['solution']}"
-    return f"{err['desc']}"
+    # 4. Priority 4: Check Windows Clipboard
+    try:
+        from libraries.clipboard import get_clipboard_text
+        clip_text = (get_clipboard_text() or "").strip()
+        if clip_text and len(clip_text) > 10:
+            is_error_or_code = any(k in clip_text.lower() for k in [
+                "error", "exception", "traceback", "syntax", "failed", "cannot", "undefined",
+                "def ", "function", "class ", "import ", "const ", "let ", "var ", "select ",
+                "from ", "where ", "create table", "{", "}", "();", "line ", "null"
+            ])
+            if is_error_or_code:
+                from engine.apis import ask_gemini
+                prompt = (
+                    f"You are Priya, an expert and witty AI coding assistant for Shreyans (Boss). "
+                    f"He copied this code, terminal error, or database snippet to his clipboard:\n"
+                    f"\"\"\"\n{clip_text[:2500]}\n\"\"\"\n"
+                    f"Task: Identify the exact error or issue, explain what caused it, and give the straightforward fix in 1-2 friendly spoken sentences. Be direct and clear."
+                )
+                explanation = ask_gemini(prompt)
+                if explanation and len(explanation) > 10:
+                    return f"From your clipboard: {explanation}"
+    except Exception:
+        pass
+
+    # 5. If everything clean
+    return (
+        "I scanned your active editor screen and workspace files and didn't find any syntax errors, Boss! "
+        "Your code compiles cleanly. If you have an error in another app or terminal, copy it with Ctrl+C and say 'Priya, identify the error'!"
+    )
 
 
-def fix_current_code_issue() -> str:
-    """Safely auto-fixes the active syntax error on disk and validates with AST."""
-    global _last_syntax_error
-    live_err = scan_active_workspace_for_syntax_errors()
-    if live_err:
-        _last_syntax_error = live_err
+def get_active_editor_file() -> Optional[str]:
+    """Finds the file currently open in the active editor (VS Code, Sublime, Cursor, etc.)."""
+    title = get_active_window_title()
+    if not title:
+        return None
 
-    err = get_last_syntax_error()
-    if not err or not os.path.exists(err.get("filepath", "")):
-        return "There are no active syntax errors to fix right now. Your code is clean!"
+    clean_title = title.lstrip("●* ").strip().lower()
+    workspace_root = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
 
-    filepath = err["filepath"]
-    line_num = err["line"]
-    fname = err["file"]
-    msg = err["msg"].lower()
+    # 1. Match parts separated by common delimiters: " - ", " — ", " – "
+    for delim in [" - ", " — ", " – "]:
+        if delim in title:
+            for seg in title.split(delim):
+                cand = seg.strip().lstrip("●* ").strip().lower()
+                if cand.endswith(".py"):
+                    for root, dirs, files in os.walk(workspace_root):
+                        dirs[:] = [d for d in dirs if d not in [".venv", "__pycache__", ".git", ".gemini", "node_modules", "brain", ".priya_undo"]]
+                        for f in files:
+                            if f.lower() == cand:
+                                return os.path.join(root, f)
+
+    # 2. Match any workspace .py file whose basename appears inside the window title
+    for root, dirs, files in os.walk(workspace_root):
+        dirs[:] = [d for d in dirs if d not in [".venv", "__pycache__", ".git", ".gemini", "node_modules", "brain", ".priya_undo"]]
+        for f in files:
+            if f.endswith(".py") and f.lower() in clean_title:
+                return os.path.join(root, f)
+    return None
+
+
+def _apply_python_syntax_fix(filepath: str, err: dict) -> str:
+    """Applies rule-based or AI syntax fix to a Python file on disk."""
+    line_num = err.get("line", 0)
+    fname = err.get("file", os.path.basename(filepath))
+    msg = err.get("msg", "").lower()
 
     try:
         with open(filepath, "r", encoding="utf-8") as f:
@@ -209,14 +286,25 @@ def fix_current_code_issue() -> str:
             lines[line_num - 1] = (" " * new_indent) + target_line.lstrip()
             fixed_desc = f"aligned the indentation on line {line_num}"
 
+    # Rule 4: Two glued statements on one line (e.g., 'import re def foo(): pass')
+    if not fixed_desc:
+        match_glued = re.search(r'^(.*?)\s+(def\s+|class\s+|import\s+|from\s+|return\b|if\s+|for\s+)(.*)$', target_line)
+        if match_glued:
+            part1 = match_glued.group(1).strip()
+            part2 = match_glued.group(2) + match_glued.group(3)
+            indent = len(target_line) - len(target_line.lstrip())
+            lines[line_num - 1] = (" " * indent) + part1 + "\n" + (" " * indent) + part2 + "\n"
+            fixed_desc = f"separated the glued statements onto their own lines on line {line_num}"
+
     # Verify rule-based fix with AST
     candidate = "".join(lines)
     try:
         ast.parse(candidate, filename=filepath)
         with open(filepath, "w", encoding="utf-8") as f:
             f.write(candidate)
+        global _last_syntax_error
         _last_syntax_error = None
-        return f"Fixed! I {fixed_desc} in {fname} and saved the file. It now compiles cleanly!"
+        return f"Fixed! I {fixed_desc} in {fname} and saved the file."
     except SyntaxError:
         pass
 
@@ -239,11 +327,80 @@ Respond with ONLY the single replacement line of code. No markdown code fences, 
             with open(filepath, "w", encoding="utf-8") as f:
                 f.write(candidate)
             _last_syntax_error = None
-            return f"Fixed! I repaired line {line_num} in {fname}. The code now compiles cleanly!"
+            return f"Fixed! I repaired line {line_num} in {fname} and saved the file."
     except Exception:
         pass
 
-    return f"I located the error on line {line_num} in {fname}, but couldn't safely auto-fix it. {err['solution']}"
+    return f"I located the error on line {line_num} in {fname}, but couldn't safely auto-fix it. {err.get('solution', '')}"
+
+
+def fix_current_code_issue() -> str:
+    """Entry point for autonomous code fixing."""
+    return agentic_fix_code()
+
+
+def agentic_fix_code(command: str = "") -> str:
+    """
+    Autonomous multi-tier code repair:
+    1. Active Editor Window File: If open in VS Code with a syntax/compiler error, backs up, repairs, verifies, saves.
+    2. Clipboard Snippet: If clipboard contains broken code or traceback, repairs and writes back to clipboard.
+    3. General Workspace File Scan: Repairs any broken Python file on disk with backup.
+    """
+    from engine.revert_manager import create_file_backup
+    from libraries.clipboard import get_clipboard_text, set_clipboard_text
+    from engine.apis import ask_gemini
+
+    # 1. Check Active Editor File in focus
+    active_file = get_active_editor_file()
+    if active_file and active_file.endswith(".py"):
+        err = _check_python_syntax(active_file)
+        if err:
+            create_file_backup(active_file)
+            res = _apply_python_syntax_fix(active_file, err)
+            if "Fixed!" in res:
+                return f"{res} If you want to undo my change, just say 'Priya, revert'!"
+            return res
+
+    # 2. Scan Workspace Files on disk for active syntax errors
+    live_err = scan_active_workspace_for_syntax_errors()
+    if live_err and live_err.get("filepath"):
+        fpath = live_err["filepath"]
+        create_file_backup(fpath)
+        res = _apply_python_syntax_fix(fpath, live_err)
+        if "Fixed!" in res:
+            return f"{res} If you want to undo, just say 'Priya, revert'!"
+        return res
+
+    # 3. Check Clipboard Content (for external snippets, errors, SQL)
+    clip_text = (get_clipboard_text() or "").strip()
+    if clip_text and len(clip_text) > 15:
+        is_code = any(k in clip_text.lower() for k in [
+            "def ", "class ", "import ", "const ", "let ", "var ", "function",
+            "select ", "from ", "where ", "create table", "error", "traceback",
+            "{", "}", "();", "line "
+        ])
+        if is_code:
+            prompt = (
+                f"You are Priya, an expert coding assistant for Shreyans. "
+                f"Here is a broken code snippet or error copied from his screen:\n"
+                f"\"\"\"\n{clip_text[:3000]}\n\"\"\"\n"
+                f"Task: Fix the bug or syntax error completely. Output ONLY the working, corrected code replacement. "
+                f"Do not write markdown backticks (no ```), do not write conversational commentary. Output purely the replacement code."
+            )
+            fixed_code = ask_gemini(prompt).strip()
+            if fixed_code.startswith("```"):
+                fixed_code = re.sub(r"^```[a-zA-Z]*\n?", "", fixed_code)
+                fixed_code = re.sub(r"\n?```$", "", fixed_code)
+
+            if fixed_code and len(fixed_code) > 5 and fixed_code != clip_text:
+                success = set_clipboard_text(fixed_code)
+                if success:
+                    return "Done Boss! I resolved the bug and placed the corrected code on your clipboard. Just hit Ctrl+V to paste it into your editor!"
+
+    return (
+        "I scanned your active editor and workspace, and couldn't find any syntax errors to fix. "
+        "If you have broken code on your screen, copy it with Ctrl+C and say 'Priya, fix it'!"
+    )
 
 
 def _classify_window(title: str) -> str:
@@ -263,7 +420,7 @@ def _classify_window(title: str) -> str:
 
 
 def _get_contextual_remark(category: str, duration_sec: float) -> str:
-    """Generates natural, human remarks based on window context and Priya's mood."""
+    """Generates natural, human remarks based on window context, user profile, and Priya's mood."""
     from engine.mood import get_current_mood
     mood = get_current_mood().get("mood", "caring")
     hour = datetime.datetime.now().hour
@@ -272,45 +429,47 @@ def _get_contextual_remark(category: str, duration_sec: float) -> str:
     # 1. Late Night Reminders (After 11 PM or before 5 AM)
     if (hour >= 23 or hour < 5) and category in ["coding", "terminal"]:
         if mood == "feisty_annoyed":
-            return "Hey, it is past midnight and you are still coding. Go to bed before you burn out!"
+            return "Hey Boss, it is past midnight and you are still staring at code. Go to bed before you burn out!"
         elif mood == "flirty":
-            return "Burning the midnight oil? As impressive as it looks, you really need some sleep."
+            return "Burning the midnight oil, Boss? As impressive as it looks, you really need some sleep."
         else:
-            return "It's getting late. Don't push yourself too hard tonight, alright?"
+            return "It's getting late, Boss. Don't push yourself too hard tonight, alright?"
 
-    # 2. Prolonged Focus (> 50 mins in coding/terminal)
-    if category in ["coding", "terminal"] and minutes >= 50:
-        if mood == "playful":
-            return "You've been in the zone for nearly an hour! Don't forget to blink and drink some water."
-        elif mood == "feisty_annoyed":
-            return "Are you glued to that chair? Stand up, stretch, and give your eyes a break."
-        else:
-            return "You've been working hard for quite a while. Remember to stay hydrated!"
+    # 2. Distraction / Entertainment (YouTube, Social Media)
+    if category in ["video", "social"]:
+        video_roasts = [
+            "Caught you on YouTube, Boss! Weren't we supposed to be coding or doing data privacy?",
+            "Watching videos again, Boss? Those algorithms are winning today!",
+            "I see YouTube on your screen. Hope this is research and not just pure procrastination!",
+            "Social media break detected, Boss! Don't let the algorithm steal your afternoon."
+        ]
+        return random.choice(video_roasts)
 
-    # 3. Distraction / Entertainment during work (> 20 mins on social/video)
-    if category in ["video", "social"] and minutes >= 20:
-        if mood == "playful":
-            return "Caught you! Weren't we supposed to be working on your project?"
-        elif mood == "feisty_annoyed":
-            return "You've been watching videos for 20 minutes now. Back to work, mister!"
-        elif mood == "flirty":
-            return "Enjoying the entertainment? Just don't forget our project goals."
+    # 3. Coding & Terminal Remarks
+    if category in ["coding", "terminal"]:
+        code_remarks = [
+            "Staring intensely at that code, Boss? If you're stuck, tell me and let's debug it together.",
+            "Is that code compiling, or are you just praying it doesn't crash on run?",
+            "Remember to commit your changes! Don't make me watch you lose 50 lines of code, Boss.",
+            "Pondering the next terminal command? Don't accidentally drop the database!"
+        ]
+        return random.choice(code_remarks)
 
-    # 4. Spontaneous check-ins
+    # 4. Spontaneous check-ins & teasers
     generic_teasers = {
         "playful": [
-            "What fun thing are we building right now?",
-            "Is that code running, or are you just praying it doesn't crash?",
-            "Just checking in on you. Everything making sense?"
+            "What fun thing are we building right now, Boss?",
+            "Just checking in on you. Thinking about your next chess move?",
+            "Everything making sense, or did a bug just give you an existential crisis?"
         ],
         "flirty": [
-            "I'm enjoying watching you work today.",
+            "I'm enjoying watching you work today, Boss.",
             "You look very focused. It's a good look on you.",
-            "Don't mind me, just keeping you company."
+            "Don't mind me, just keeping you company while you build things."
         ],
         "caring": [
-            "Take your time, you're making steady progress.",
-            "Remember to take deep breaths if you hit any roadblocks.",
+            "Take your time, Boss. You're making steady progress.",
+            "Remember to take deep breaths and drink some water if you hit a wall.",
             "I'm right here if you need a hand with anything."
         ]
     }
@@ -322,8 +481,8 @@ def _companion_loop():
     """Background heartbeat observing active screen and user activity."""
     global _last_remark_time, _current_app_category, _category_start_time, _last_idle_alert_time
 
-    # Delay startup: Give user 60 seconds of complete quiet after boot
-    time.sleep(60)
+    # Delay startup: Give user 20 seconds of quiet after boot
+    time.sleep(20)
 
     while not _stop_event.is_set():
         try:
@@ -344,32 +503,43 @@ def _companion_loop():
                 _category_start_time = now
                 duration = 0.0
 
-            # Check 1: Idle Check (> 7 minutes away)
-            if idle_sec > 420 and (now - _last_idle_alert_time) > 900 and (now - _last_remark_time) > REMARK_COOLDOWN_SECONDS:
+            # Check 1: Idle Check (> 2 minutes away from keyboard/mouse)
+            if idle_sec > 120 and (now - _last_idle_alert_time) > 300 and (now - _last_remark_time) > REMARK_COOLDOWN_SECONDS:
                 _last_idle_alert_time = now
                 _last_remark_time = now
                 from engine.mood import get_current_mood
                 mood = get_current_mood().get("mood", "caring")
                 if mood == "playful":
-                    speak("Did you step away, or are you just admiring your code?")
+                    alert = "Did you step away, Boss, or are you just admiring your code from across the room?"
                 elif mood == "feisty_annoyed":
-                    speak("Hey, if you stepped away, at least lock your screen!")
+                    alert = "Hey Boss, if you stepped away, at least lock your screen!"
                 else:
-                    speak("You've been still for a while. Hope you're taking a nice little break.")
+                    alert = "You've been still for a while, Boss. Hope you're taking a nice little breather."
+                speak(alert)
+                try:
+                    from server import broadcast_dialogue
+                    broadcast_dialogue("priya", alert)
+                except Exception:
+                    pass
                 time.sleep(10)
                 continue
 
-            # Check 2: Context remarks: only when user paused typing for 15-60 seconds (never while typing!)
-            if 15 <= idle_sec <= 60 and (now - _last_remark_time) > REMARK_COOLDOWN_SECONDS:
+            # Check 2: Context remarks: triggered when user paused typing for 15-75 seconds
+            if 15 <= idle_sec <= 75 and (now - _last_remark_time) > REMARK_COOLDOWN_SECONDS:
                 remark = _get_contextual_remark(category, duration)
                 if remark:
                     _last_remark_time = now
                     speak(remark)
+                    try:
+                        from server import broadcast_dialogue
+                        broadcast_dialogue("priya", remark)
+                    except Exception:
+                        pass
 
         except Exception:
             pass
 
-        time.sleep(10)
+        time.sleep(8)
 
 
 def _humanize_filename(filename: str) -> str:
@@ -445,12 +615,17 @@ Context around line {line_num}:
 In 1 natural, helpful sentence for speech, tell the programmer what is wrong and what to change (e.g., 'In media control on line 54, ef is a typo for def. Change ef to def to define the function.').
 Do NOT use markdown code blocks, quotes, or naming loops."""
             gemini_ans = ask_gemini(diag_prompt).strip().replace("```", "").replace("*", "")
-            if gemini_ans and len(gemini_ans) > 10 and not gemini_ans.startswith("I need a Gemini"):
+            is_valid_ans = (
+                gemini_ans
+                and len(gemini_ans) > 10
+                and not any(k in gemini_ans.lower() for k in ["couldn't reach", "connection hitch", "need a gemini", "timed out", "error", "sorry,"])
+            )
+            if is_valid_ans:
                 desc = gemini_ans
         except Exception:
             pass
 
-        # 2. Rule-based fallback if offline
+        # 2. Rule-based fallback if offline or AI servers unreachable
         if not desc:
             if "expected ':'" in raw_msg:
                 solution = f"add a colon at the end of line {line_num}."
@@ -461,6 +636,9 @@ Do NOT use markdown code blocks, quotes, or naming loops."""
             elif any(k in raw_msg for k in ["was never closed", "closing parenthesis", "unmatched"]):
                 solution = f"close the opening bracket or parenthesis before line {line_num}."
                 desc = f"In {spoken_fname} around line {line_num}, an open parenthesis or bracket was not closed."
+            elif re.search(r'\b(import|def|class|return|if|for|while)\b.*\b(import|def|class|return|if|for|while)\b', code_line):
+                solution = "Say 'Priya fix it' to split them onto separate lines."
+                desc = f"In {spoken_fname} on line {line_num}, multiple statements are glued together: '{code_line}'."
             else:
                 solution = f"check line {line_num} in {spoken_fname}."
                 desc = f"In {spoken_fname} on line {line_num}, {spoken_code} contains a syntax typo."
