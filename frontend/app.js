@@ -19,6 +19,30 @@ document.addEventListener("DOMContentLoaded", () => {
     const dockModeLabel = document.getElementById("dock-mode-label");
     const dockCaption = document.getElementById("dock-caption");
     const micBtn = document.getElementById("mic-toggle-btn");
+    const dockChatForm = document.getElementById("dock-chat-form");
+    const dockTextInput = document.getElementById("dock-text-input");
+    const dockSendBtn = document.getElementById("dock-send-btn");
+    const voiceMuteBtn = document.getElementById("voice-mute-btn");
+    const voiceUnmutedSvg = document.getElementById("voice-unmuted-svg");
+    const voiceMutedSvg = document.getElementById("voice-muted-svg");
+    const dialogueFeed = document.getElementById("dialogue-feed");
+    let isVoiceMuted = false;
+
+    let _lastAppendedKey = "";
+    function appendDialogueMessage(sender, text) {
+        if (!dialogueFeed || !text) return;
+        const clean = text.trim();
+        const key = `${sender}:${clean.toLowerCase()}`;
+        if (key === _lastAppendedKey) return;
+        _lastAppendedKey = key;
+        setTimeout(() => { if (_lastAppendedKey === key) _lastAppendedKey = ""; }, 1500);
+
+        const bubble = document.createElement("div");
+        bubble.className = sender === "user" ? "voice-bubble" : "voice-bubble-ai";
+        bubble.textContent = sender === "user" ? `You: ${clean}` : `Priya: ${clean}`;
+        dialogueFeed.appendChild(bubble);
+        dialogueFeed.scrollTop = dialogueFeed.scrollHeight;
+    }
     const firefliesContainer = document.getElementById("fireflies-container");
     const modeButtons = document.querySelectorAll(".modebtn");
     const mouthEl = document.querySelector(".mo");
@@ -45,9 +69,9 @@ document.addEventListener("DOMContentLoaded", () => {
     let lipSyncTimer = null;
 
     const captions = {
-        idle: 'Say "Hey Priya" to speak.',
-        listening: "Listening to your voice...",
-        thinking: "Processing command with Gemini brain...",
+        idle: "Say 'Hey Priya' or type a command...",
+        listening: "Listening to your voice... Speak now",
+        thinking: "Processing with AI brain...",
         speaking: "Priya is speaking..."
     };
 
@@ -171,6 +195,9 @@ document.addEventListener("DOMContentLoaded", () => {
         if (headerStatusLabel) headerStatusLabel.textContent = statusLabels[mode] || mode.toUpperCase();
         if (dockModeLabel) dockModeLabel.textContent = statusLabels[mode] || mode.toUpperCase();
         if (dockCaption) dockCaption.textContent = customCaption || captions[mode] || "";
+        if (dockTextInput && !dockTextInput.value) {
+            dockTextInput.placeholder = customCaption || captions[mode] || "Say 'Hey Priya' or type a command...";
+        }
 
         modeButtons.forEach(btn => {
             if (btn.getAttribute("data-mode-indicator") === mode) {
@@ -200,12 +227,6 @@ document.addEventListener("DOMContentLoaded", () => {
                 micBtn.style.pointerEvents = "auto";
                 micBtn.style.opacity = "1";
                 micBtn.style.cursor = "pointer";
-            }
-            // If returning to listening (follow-up mode), restart browser recognition automatically
-            if (mode === "listening" && recognition && !isRecognizing) {
-                try {
-                    recognition.start();
-                } catch (_) {}
             }
         }
     }
@@ -249,11 +270,12 @@ document.addEventListener("DOMContentLoaded", () => {
 
             if (final.trim()) {
                 const cmd = final.trim();
+                appendDialogueMessage("user", cmd);
                 setMode("thinking", `Thinking: "${cmd}"`);
                 isRecognizing = false;
 
                 if (ws && ws.readyState === WebSocket.OPEN) {
-                    ws.send(JSON.stringify({ type: "user_command", command: cmd }));
+                    ws.send(JSON.stringify({ type: "user_command", command: cmd, mute_speech: isVoiceMuted }));
                 } else {
                     const apiBase = (window.location.origin && window.location.origin.startsWith("http"))
                         ? window.location.origin
@@ -279,14 +301,6 @@ document.addEventListener("DOMContentLoaded", () => {
 
         recognition.onend = () => {
             isRecognizing = false;
-            // If still in listening mode and Priya is not speaking, keep listening for follow-up
-            if (currentMode === "listening" && !isPriyaSpeaking) {
-                setTimeout(() => {
-                    if (currentMode === "listening" && !isPriyaSpeaking && !isRecognizing) {
-                        try { recognition.start(); } catch (_) {}
-                    }
-                }, 180);
-            }
         };
     }
 
@@ -320,6 +334,52 @@ document.addEventListener("DOMContentLoaded", () => {
                 }
             } else {
                 setMode("listening", "Listening to PC microphone...");
+            }
+        });
+    }
+
+    // Chat Form Submit Handler (Text Mode)
+    if (dockChatForm && dockTextInput) {
+        dockChatForm.addEventListener("submit", (e) => {
+            e.preventDefault();
+            const text = dockTextInput.value.trim();
+            if (!text) return;
+            dockTextInput.value = "";
+            appendDialogueMessage("user", text);
+            setMode("thinking", `Thinking: "${text}"`);
+
+            const payload = {
+                type: "user_command",
+                command: text,
+                mute_speech: isVoiceMuted
+            };
+
+            if (ws && ws.readyState === WebSocket.OPEN) {
+                ws.send(JSON.stringify(payload));
+            } else {
+                const apiBase = (window.location.origin && window.location.origin.startsWith("http"))
+                    ? window.location.origin
+                    : "http://localhost:8000";
+                fetch(`${apiBase}/api/command`, {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify(payload)
+                }).catch(() => {});
+            }
+        });
+    }
+
+    // Voice Output Mute Toggle
+    if (voiceMuteBtn) {
+        voiceMuteBtn.addEventListener("click", () => {
+            isVoiceMuted = !isVoiceMuted;
+            if (voiceUnmutedSvg && voiceMutedSvg) {
+                voiceUnmutedSvg.style.display = isVoiceMuted ? "none" : "block";
+                voiceMutedSvg.style.display = isVoiceMuted ? "block" : "none";
+            }
+            voiceMuteBtn.style.color = isVoiceMuted ? "#FA383E" : "var(--c)";
+            if (ws && ws.readyState === WebSocket.OPEN) {
+                ws.send(JSON.stringify({ type: "toggle_mute", mute_speech: isVoiceMuted }));
             }
         });
     }
@@ -379,8 +439,16 @@ document.addEventListener("DOMContentLoaded", () => {
                 try {
                     const msg = JSON.parse(event.data);
 
-                    if (msg.type === "state_change") {
+                    if (msg.type === "dialogue") {
+                        appendDialogueMessage(msg.sender, msg.text);
+                    } else if (msg.type === "state_change") {
                         setMode(msg.mode, msg.caption);
+                        if (msg.metadata && msg.metadata.text && msg.metadata.speaking) {
+                            appendDialogueMessage("priya", msg.metadata.text);
+                        }
+                        if (msg.metadata && msg.metadata.heard && msg.metadata.from_terminal) {
+                            appendDialogueMessage("user", msg.metadata.heard);
+                        }
                     } else if (msg.type === "metrics") {
                         if (msg.cpu !== undefined && cpuVal && cpuBar) {
                             cpuVal.textContent = `${msg.cpu}%`;
