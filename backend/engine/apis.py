@@ -7,6 +7,47 @@ from dotenv import load_dotenv
 # Load environment variables from .env file
 load_dotenv()
 GEMINI_API_KEY = os.getenv("GEMINI_API_KEY")
+GROQ_API_KEY = os.getenv("GROQ_API_KEY")
+
+
+def call_groq_llm(system_prompt: str, user_prompt: str, json_mode: bool = False, max_tokens: int = 300) -> str | None:
+    """Fallback LLM provider using Groq Cloud API (openai/gpt-oss-120b with qwen3.8-27b fallback).
+    Provides ultra-fast (~500 tokens/sec) failover with zero cost."""
+    if not GROQ_API_KEY:
+        return None
+
+    url = "https://api.groq.com/openai/v1/chat/completions"
+    headers = {
+        "Authorization": f"Bearer {GROQ_API_KEY}",
+        "Content-Type": "application/json"
+    }
+
+    # Models supported on Groq
+    candidate_models = ["openai/gpt-oss-120b", "qwen/qwen3.8-27b"]
+
+    for model_name in candidate_models:
+        payload = {
+            "model": model_name,
+            "messages": [
+                {"role": "system", "content": system_prompt},
+                {"role": "user", "content": user_prompt}
+            ],
+            "temperature": 0.7,
+            "max_tokens": max_tokens
+        }
+        if json_mode:
+            payload["response_format"] = {"type": "json_object"}
+
+        try:
+            res = requests.post(url, headers=headers, json=payload, timeout=10)
+            if res.status_code == 200:
+                data = res.json()
+                return data["choices"][0]["message"]["content"].strip()
+            print(f"[Multi-Provider / Groq ({model_name})] HTTP {res.status_code}: {res.text}")
+        except Exception as e:
+            print(f"[Multi-Provider / Groq ({model_name})] Connection error: {e}")
+
+    return None
 
 
 from libraries.weather import get_weather
@@ -47,8 +88,16 @@ STRICT GUIDELINES:
         res = requests.post(url, json=payload, timeout=10)
         if res.status_code == 200:
             return res.json()["candidates"][0]["content"]["parts"][0]["text"].strip()
+        else:
+            print(f"[Multi-Provider]: Gemini clipboard explain error {res.status_code}. Trying Groq...")
+            groq_res = call_groq_llm(prompt, "Explain the snippet.")
+            if groq_res:
+                return groq_res
     except Exception as e:
-        print(f"Clipboard explain error: {e}")
+        print(f"[Multi-Provider]: Clipboard explain error: {e}. Trying Groq...")
+        groq_res = call_groq_llm(prompt, "Explain the snippet.")
+        if groq_res:
+            return groq_res
 
     return "I had trouble analyzing your clipboard content right now."
 
@@ -203,27 +252,66 @@ YOUR CURRENT EMOTIONAL STATE & MOOD:
                 pass
             return reply
         else:
-            print(f"Gemini API Error {response.status_code}: {response.text}")
+            print(f"[Multi-Provider]: Gemini API Error {response.status_code}. Failing over to Groq...")
+            groq_reply = call_groq_llm(system_instruction, prompt)
+            if groq_reply:
+                try:
+                    log_message("user", prompt)
+                    log_message("priya", groq_reply)
+                except Exception:
+                    pass
+                return groq_reply
             return "Sorry, I'm having a brief connection hitch with my AI brain right now."
     except requests.exceptions.Timeout:
+        print("[Multi-Provider]: Gemini timed out. Failing over to Groq...")
+        groq_reply = call_groq_llm(system_instruction, prompt)
+        if groq_reply:
+            try:
+                log_message("user", prompt)
+                log_message("priya", groq_reply)
+            except Exception:
+                pass
+            return groq_reply
         return "Sorry, that took a moment too long to respond. Could you repeat that for me?"
     except Exception as e:
-        print(f"Gemini connection error: {e}")
+        print(f"[Multi-Provider]: Gemini error: {e}. Failing over to Groq...")
+        groq_reply = call_groq_llm(system_instruction, prompt)
+        if groq_reply:
+            try:
+                log_message("user", prompt)
+                log_message("priya", groq_reply)
+            except Exception:
+                pass
+            return groq_reply
         return "Sorry, I couldn't reach the AI servers."
 
 
 def dispatch_autonomous_intent(user_command: str) -> dict:
     """Uses Gemini to convert ANY natural spoken utterance (English, Hindi, Bengali)
-    into structured PC actions or conversational replies."""
+    into structured PC actions or conversational replies with full conversational memory."""
     default_res = {"action": "chat", "params": {}, "speech": ""}
     if not GEMINI_API_KEY:
         return default_res
 
+    from engine.memory import get_recent_conversation_history, get_memory_context_string
+    from engine.mood import get_mood_prompt_instruction
+
+    history = get_recent_conversation_history(limit=6)
+    history_context = f"\nRecent dialogue history:\n{history}\n" if history else ""
+    memory_context = get_memory_context_string()
+    mood_instruction = get_mood_prompt_instruction()
+
     url = f"https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key={GEMINI_API_KEY}"
     instruction = (
-        "You are Priya, the autonomous AI companion and system orchestrator for Shreyans Dey.\n"
-        "Your task: Given a user's natural spoken input (which may be in English, Hindi, Bengali, or a blend), "
-        "determine whether the user wants to execute a PC/system action OR simply chat/ask a question.\n\n"
+        "You are Priya, the witty, caring, and capable AI desktop companion for Shreyans (also known as Shaan or Boss).\n"
+        f"Mood / Vocal Persona: {mood_instruction}\n\n"
+        f"{memory_context}\n"
+        f"{history_context}\n"
+        "Your task: Given the conversation history and the user's latest utterance, "
+        "determine whether the user wants to execute a PC/system action OR simply chat/ask a follow-up question.\n"
+        "CRITICAL RULE FOR FOLLOW-UPS: If the user refers back to previous topics using words like 'its', 'their', 'that', "
+        "or answers a follow-up with a noun (e.g. 'Tokyo', 'population'), resolve the question using the Recent dialogue history! "
+        "Do NOT classify follow-up chat or trivia as system commands like 'weather' unless the user explicitly asks for weather/temperature.\n\n"
 
         "SUPPORTED SYSTEM ACTIONS:\n"
 
@@ -245,8 +333,12 @@ def dispatch_autonomous_intent(user_command: str) -> dict:
         "- 'get_battery': Check battery status and charging.\n"
         "- 'get_system_perf': Check CPU and RAM utilization.\n"
         "- 'create_project': User wants to build, code, or create a project/app/script (param: 'request').\n"
-        "- 'weather': Check weather forecast (param: 'city').\n"
-        "- 'chat': General conversation, advice, banter, or questions without system actions.\n\n"
+        "- 'diagnose_code': Identify, analyze, explain, or debug errors/bugs in code, terminal output, or database queries (param: 'code_or_query').\n"
+        "- 'fix_code': Automatically repair and fix an error or bug in the active editor file or clipboard (param: 'code_or_query').\n"
+        "- 'revert_code': Revert, undo, or rollback the most recent file modification made by Priya.\n"
+        "- 'osint_scan': Scan the internet, find where user info/data is published or exposed online, or perform an OSINT digital footprint audit (param: 'target').\n"
+        "- 'weather': Check weather forecast for a city ONLY when user explicitly asks for weather/temperature/rain (param: 'city').\n"
+        "- 'chat': General conversation, follow-up questions, facts, trivia, advice, banter, or questions without system actions.\n\n"
         "Return a JSON object conforming strictly to this schema:\n"
         "{\n"
         '  "action": "one of the action names above",\n'
@@ -263,8 +355,19 @@ def dispatch_autonomous_intent(user_command: str) -> dict:
         response = requests.post(url, json=payload, timeout=8)
         if response.status_code == 200:
             return json.loads(response.json()["candidates"][0]["content"]["parts"][0]["text"])
+        else:
+            print(f"[Multi-Provider]: Gemini intent error {response.status_code}. Failing over to Groq...")
+            groq_raw = call_groq_llm(instruction, f"User command: \"{user_command}\"", json_mode=True)
+            if groq_raw:
+                return json.loads(groq_raw)
     except Exception as e:
-        print(f"Autonomous intent error: {e}")
+        print(f"[Multi-Provider]: Autonomous intent error: {e}. Failing over to Groq...")
+        groq_raw = call_groq_llm(instruction, f"User command: \"{user_command}\"", json_mode=True)
+        if groq_raw:
+            try:
+                return json.loads(groq_raw)
+            except Exception:
+                pass
 
     return default_res
 
@@ -311,8 +414,14 @@ def explain_error_root_cause(raw_error: str) -> str:
             exp = res.json()["candidates"][0]["content"]["parts"][0]["text"].strip()
             clean_exp = re.sub(r"[A-Za-z]:\\[\w\s\\.\-_/]+", "that folder", exp)
             return clean_exp
+        else:
+            groq_exp = call_groq_llm(prompt, "Explain the root cause.")
+            if groq_exp:
+                return re.sub(r"[A-Za-z]:\\[\w\s\\.\-_/]+", "that folder", groq_exp)
     except Exception:
-        pass
+        groq_exp = call_groq_llm(prompt, "Explain the root cause.")
+        if groq_exp:
+            return re.sub(r"[A-Za-z]:\\[\w\s\\.\-_/]+", "that folder", groq_exp)
 
     return f"Sir, {fallback_reason}"
 
