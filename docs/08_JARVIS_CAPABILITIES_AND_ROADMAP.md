@@ -132,3 +132,4 @@ flowchart TD
 ### Phase 4: Mobile Companion & Home Domotics
 1. **Mobile WebSocket / Telegram Bridge**: Access Priya's memory and control computer from smartphone while in class or traveling.
 2. **Smart Room Domotics**: Connect Priya to smart bulbs and plugs via Wi-Fi/Zigbee/MQTT to turn off lights when Shaan says *"Priya, bedtime"*.
+
