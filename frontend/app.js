@@ -28,6 +28,10 @@ document.addEventListener("DOMContentLoaded", () => {
     const dialogueFeed = document.getElementById("dialogue-feed");
     let isVoiceMuted = false;
 
+    const isPriyanshPage = window.location.pathname.includes("priyansh") || document.title.includes("Priyansh");
+    let currentPersonaName = isPriyanshPage ? "Priyansh" : "Priya";
+    let currentPersonaId = isPriyanshPage ? "priyansh" : "priya";
+
     let _lastAppendedKey = "";
     function appendDialogueMessage(sender, text) {
         if (!dialogueFeed || !text) return;
@@ -39,11 +43,13 @@ document.addEventListener("DOMContentLoaded", () => {
 
         const bubble = document.createElement("div");
         bubble.className = sender === "user" ? "voice-bubble" : "voice-bubble-ai";
-        bubble.textContent = sender === "user" ? `You: ${clean}` : `Priya: ${clean}`;
+        const speaker = sender === "user" ? "You" : currentPersonaName;
+        bubble.textContent = `${speaker}: ${clean}`;
         dialogueFeed.appendChild(bubble);
         dialogueFeed.scrollTop = dialogueFeed.scrollHeight;
     }
     const firefliesContainer = document.getElementById("fireflies-container");
+    const embersContainer = document.getElementById("embers-container");
     const modeButtons = document.querySelectorAll(".modebtn");
     const mouthEl = document.querySelector(".mo");
 
@@ -69,10 +75,10 @@ document.addEventListener("DOMContentLoaded", () => {
     let lipSyncTimer = null;
 
     const captions = {
-        idle: "Say 'Hey Priya' or type a command...",
+        idle: `Say 'Hey ${currentPersonaName}' or type a command...`,
         listening: "Listening to your voice... Speak now",
         thinking: "Processing with AI brain...",
-        speaking: "Priya is speaking..."
+        speaking: `${currentPersonaName} is speaking...`
     };
 
     const statusLabels = {
@@ -82,7 +88,7 @@ document.addEventListener("DOMContentLoaded", () => {
         speaking: "SPEAKING"
     };
 
-    // 1. Generate Ambient Fireflies
+    // 1. Generate Ambient Fireflies & Embers
     function initFireflies() {
         if (!firefliesContainer) return;
         for (let i = 0; i < 22; i++) {
@@ -102,6 +108,28 @@ document.addEventListener("DOMContentLoaded", () => {
             f.style.setProperty("--t", t);
 
             firefliesContainer.appendChild(f);
+        }
+    }
+
+    function initEmbers() {
+        if (!embersContainer) return;
+        for (let i = 0; i < 28; i++) {
+            const em = document.createElement("div");
+            em.className = "em";
+            const x = (Math.random() * 90 + 5).toFixed(1) + "%";
+            const y = (Math.random() * 70 + 20).toFixed(1) + "%";
+            const s = (Math.random() * 5 + 3).toFixed(1) + "px";
+            const d = "-" + (Math.random() * 5).toFixed(1) + "s";
+            const t = (Math.random() * 4 + 3).toFixed(1) + "s";
+            const sx = ((Math.random() - 0.5) * 80).toFixed(0) + "px";
+            em.style.left = x;
+            em.style.top = y;
+            em.style.width = s;
+            em.style.height = s;
+            em.style.setProperty("--d", d);
+            em.style.setProperty("--t", t);
+            em.style.setProperty("--sx", sx);
+            embersContainer.appendChild(em);
         }
     }
 
@@ -439,12 +467,32 @@ document.addEventListener("DOMContentLoaded", () => {
                 try {
                     const msg = JSON.parse(event.data);
 
-                    if (msg.type === "dialogue") {
+                    if (msg.type === "persona_changed") {
+                        currentPersonaName = msg.name || "Priya";
+                        currentPersonaId = msg.persona || "priya";
+                        document.title = `${currentPersonaName} AI Assistant HUD`;
+                        captions.idle = `Say 'Hey ${currentPersonaName}' or type a command...`;
+                        captions.speaking = `${currentPersonaName} is speaking...`;
+                        if (dockCaption && currentMode === "idle") {
+                            dockCaption.textContent = captions.idle;
+                        }
+                        if (dockTextInput) {
+                            dockTextInput.placeholder = captions.idle;
+                        }
+
+                        // Seamless page routing if active persona changes
+                        const onPriyansh = window.location.pathname.includes("priyansh");
+                        if (currentPersonaId === "priyansh" && !onPriyansh) {
+                            window.location.href = "/priyansh";
+                        } else if (currentPersonaId === "priya" && onPriyansh) {
+                            window.location.href = "/";
+                        }
+                    } else if (msg.type === "dialogue") {
                         appendDialogueMessage(msg.sender, msg.text);
                     } else if (msg.type === "state_change") {
                         setMode(msg.mode, msg.caption);
                         if (msg.metadata && msg.metadata.text && msg.metadata.speaking) {
-                            appendDialogueMessage("priya", msg.metadata.text);
+                            appendDialogueMessage(currentPersonaId, msg.metadata.text);
                         }
                         if (msg.metadata && msg.metadata.heard && msg.metadata.from_terminal) {
                             appendDialogueMessage("user", msg.metadata.heard);
@@ -491,6 +539,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
     // Initialization
     initFireflies();
+    initEmbers();
     updateClock();
     setInterval(updateClock, 1000);
     fetchInitialStatus();
