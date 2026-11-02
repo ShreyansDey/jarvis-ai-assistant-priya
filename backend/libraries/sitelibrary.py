@@ -19,4 +19,6 @@ SITES = {
     "spotify": "https://open.spotify.com",
     "netflix": "https://netflix.com",
     "discord": "https://discord.com/app",
+    "whatsapp": "https://web.whatsapp.com",
+    "web whatsapp": "https://web.whatsapp.com",
 }

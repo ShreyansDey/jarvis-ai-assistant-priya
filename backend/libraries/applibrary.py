@@ -22,5 +22,12 @@ APPS = {
     "edge": "msedge",
     "spotify": "spotify",
     "discord": "discord",
+    "whatsapp": "start whatsapp:",
+    "whatsapp desktop": "start whatsapp:",
+    "instagram": "https://instagram.com",
+    "insta": "https://instagram.com",
+    "chatgpt": "https://chatgpt.com",
+    "gmail": "https://mail.google.com",
+    "telegram": "https://web.telegram.org",
 }
 
