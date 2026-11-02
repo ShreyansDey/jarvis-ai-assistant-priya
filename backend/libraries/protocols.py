@@ -116,3 +116,4 @@ def execute_protocol(command: str) -> str:
         return "Protocol Standby initiated. Desktop cleared and systems resting."
 
     return "Protocol not recognized, Boss. Available protocols: Deep Focus, Lockdown, Clean Sweep, Veronica, and Standby."
+
