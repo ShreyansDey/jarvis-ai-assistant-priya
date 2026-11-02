@@ -165,7 +165,9 @@ def start_priya():
                     "whom i texted", "who i texted", "who messaged me", "who texted me", "who messaged last",
                     "who texted last", "recent messages", "recent message", "summarize message", "my messages",
                     "open whatsapp", "open then", "open it", "launch it", "have opened", "already opened",
-                    "opened it", "i opened", "opened on desktop"
+                    "opened it", "i opened", "opened on desktop",
+                    # Named tactical protocols bypass
+                    "protocol", "deep focus", "lockdown", "clean sweep", "veronica"
                 ]):
                     process_command(text)
                     set_engine_awake(True)

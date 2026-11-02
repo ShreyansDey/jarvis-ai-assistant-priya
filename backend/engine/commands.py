@@ -206,6 +206,11 @@ def process_command(command: str):
     elif "mute" in command or "unmute" in command:
         speak(toggle_mute())
 
+    # 2.5 Named Tactical Protocols (J.A.R.V.I.S. Protocol Engine)
+    elif "protocol" in command or any(p in command for p in ["deep focus", "clean sweep", "veronica", "focus mode", "code mode"]):
+        from libraries.protocols import execute_protocol
+        speak(execute_protocol(command))
+
     # 3. Close Applications
     elif "close" in command and any(app in command for app in APPS):
         speak(close_application(command))
