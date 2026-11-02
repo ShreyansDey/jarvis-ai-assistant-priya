@@ -16,6 +16,7 @@ Welcome to the definitive architectural, product, and engineering blueprint for 
 | **[05_MEMORY_AND_DATABASE_SCHEMA.md](05_MEMORY_AND_DATABASE_SCHEMA.md)** | Data models, relational SQLite/Postgres DDL, long-term episodic/semantic memory, vector embeddings, and audit trails. |
 | **[06_SECURITY_SAFETY_AND_PERMISSIONS.md](06_SECURITY_SAFETY_AND_PERMISSIONS.md)** | Privilege rings (Ring 0–3), Human-in-the-Loop (HITL) guardrails, prompt injection defenses, sandboxed OS commands, and safe defaults. |
 | **[07_MOBILE_AND_REMOTE_INTEGRATION_SPEC.md](07_MOBILE_AND_REMOTE_INTEGRATION_SPEC.md)** | Bridging Neumotron to Android/iOS: secure tunneling (Tailscale/mTLS), WebSocket telemetry, notification hooks, and remote PC dispatch. |
+| **[08_JARVIS_CAPABILITIES_AND_ROADMAP.md](08_JARVIS_CAPABILITIES_AND_ROADMAP.md)** | Deep-dive lore breakdown of Tony Stark's J.A.R.V.I.S., comparison audit (Done vs Ocean Left), and engineering roadmap. |
 
 ---
 
