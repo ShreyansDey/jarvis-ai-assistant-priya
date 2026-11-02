@@ -12,6 +12,13 @@ _state_callback = None
 _is_engine_awake = False
 
 
+from engine.persona_manager import (
+    get_active_persona_name,
+    get_active_wake_words,
+    get_active_greeting,
+    switch_persona
+)
+
 def set_state_callback(callback):
     """Registers state listener for UI synchronization: fn(mode: str, caption: str, metadata: dict)."""
     global _state_callback
@@ -19,13 +26,14 @@ def set_state_callback(callback):
 
 
 def set_engine_awake(awake: bool = True):
-    """Shared state updater to wake or put Priya in standby across Web HUD and terminal."""
+    """Shared state updater to wake or put assistant in standby across Web HUD and terminal."""
     global _is_engine_awake
     _is_engine_awake = awake
+    name = get_active_persona_name()
     if awake:
         _notify("listening", "Listening to your voice...")
     else:
-        _notify("idle", "Standing by. Say 'Hey Priya' to speak.")
+        _notify("idle", f"Standing by. Say 'Hey {name}' to speak.")
 
 
 def is_engine_awake() -> bool:
@@ -44,9 +52,7 @@ def _notify(mode: str, caption: str = "", metadata: dict = None):
 
 def start_priya():
     """Main voice assistant listening and dispatch loop with continuous follow-up conversation."""
-    _notify("speaking", "Initialising Priya...")
-    speak("Initialising Priya...")
-    _notify("idle", "Standing by. Say 'Hey Priya' to speak.")
+    name = get_active_persona_name()
 
     from engine.memory import init_database
     from engine.mood import init_mood_table, get_current_mood
@@ -64,6 +70,11 @@ def start_priya():
         start_proactive_companion()
     except Exception as e:
         print(f"Proactive companion startup notice: {e}")
+
+    # 3. Greet user
+    _notify("speaking", f"Initialising {name}...")
+    speak(f"Initialising {name}...")
+    _notify("idle", f"Standing by. Say 'Hey {name}' to speak.")
 
     r = sr.Recognizer()
     r.dynamic_energy_threshold = True
@@ -147,9 +158,14 @@ def start_priya():
                     "what is the issue", "what's the issue", "what issue", "what is wrong", "what's wrong",
                     "what happened", "what did i do wrong", "what mistake", "what was the error",
                     "what is the error", "what's the error", "explain the error", "explain the issue",
-                    # Ghost mode social media bypass
+                    # Ghost mode social media & follow-up bypass
                     "check messages", "check my messages", "read messages", "who messaged", "who texted",
-                    "unread messages", "whatsapp messages", "check whatsapp", "read whatsapp", "check instagram"
+                    "unread messages", "whatsapp messages", "check whatsapp", "read whatsapp", "check instagram",
+                    "whom i messaged", "who i messaged", "whom did i message", "who did i message",
+                    "whom i texted", "who i texted", "who messaged me", "who texted me", "who messaged last",
+                    "who texted last", "recent messages", "recent message", "summarize message", "my messages",
+                    "open whatsapp", "open then", "open it", "launch it", "have opened", "already opened",
+                    "opened it", "i opened", "opened on desktop"
                 ]):
                     process_command(text)
                     set_engine_awake(True)
@@ -163,7 +179,8 @@ def start_priya():
                 # 3. Standby Mode: Waiting for wake word
                 if not _is_engine_awake:
                     matched_wake = None
-                    for w in sorted(WAKE_WORDS, key=len, reverse=True):
+                    active_wakes = get_active_wake_words()
+                    for w in sorted(active_wakes, key=len, reverse=True):
                         if w in text:
                             matched_wake = w
                             break

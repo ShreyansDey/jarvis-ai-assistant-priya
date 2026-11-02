@@ -107,6 +107,24 @@ def broadcast_dialogue(sender: str, text: str):
         except Exception:
             pass
 
+def broadcast_persona_change(persona_data: dict):
+    """Broadcasts dynamic persona and UI skin switch to all connected HUD clients."""
+    global server_loop
+    if manager.active_connections and server_loop and server_loop.is_running():
+        try:
+            asyncio.run_coroutine_threadsafe(
+                manager.broadcast({
+                    "type": "persona_changed",
+                    "persona": persona_data.get("id"),
+                    "name": persona_data.get("name"),
+                    "gender": persona_data.get("gender"),
+                    "ui_theme": persona_data.get("ui_theme")
+                }),
+                server_loop
+            )
+        except Exception:
+            pass
+
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     global server_loop
@@ -115,18 +133,22 @@ async def lifespan(app: FastAPI):
 
     from engine.orchestrator import set_state_callback, is_engine_awake
     from engine.audio import set_speech_callback
+    from engine.persona_manager import register_persona_change_listener, get_active_persona_name, get_active_persona_id
 
     set_state_callback(broadcast_state)
+    register_persona_change_listener(broadcast_persona_change)
 
     def handle_speech_event(is_speaking: bool, text: str):
+        active_name = get_active_persona_name()
+        active_id = get_active_persona_id()
         if is_speaking:
-            broadcast_state("speaking", f"Priya: {text}", {"speaking": True, "text": text})
-            broadcast_dialogue("priya", text)
+            broadcast_state("speaking", f"{active_name}: {text}", {"speaking": True, "text": text, "persona": active_id})
+            broadcast_dialogue(active_id, text)
         else:
             if is_engine_awake():
-                broadcast_state("listening", "Listening to your voice...", {"speaking": False, "listening": True})
+                broadcast_state("listening", "Listening to your voice...", {"speaking": False, "listening": True, "persona": active_id})
             else:
-                broadcast_state("idle", "Standing by. Say 'Hey Priya' to speak.", {"speaking": False})
+                broadcast_state("idle", f"Standing by. Say 'Hey {active_name}' to speak.", {"speaking": False, "persona": active_id})
 
     set_speech_callback(handle_speech_event)
 
@@ -182,28 +204,19 @@ async def execute_command(req: CommandRequest):
         broadcast_state("idle", "Standing by. Say 'Hey Priya' to speak.")
         return {"status": "sleep", "reply": sleep_msg}
 
-    # Session gate: First message requires wake word, subsequent conversation stays active!
-    if not _chat_session_active:
-        if not has_wake:
-            stand_reply = "I'm on standby, Boss. Say or type 'Hey Priya' first to wake me up!"
-            print("[Priya]: Standby — wake word required.", flush=True)
-            broadcast_dialogue("priya", stand_reply)
-            broadcast_state("idle", "Standing by. Say 'Hey Priya' to speak.")
-            return {"status": "standby", "reply": stand_reply}
-        else:
-            _chat_session_active = True
-            set_engine_awake(True)
-            clean_exec = re.sub(r'^(hey\s+)?priya\b[,:\s]*', '', cmd, flags=re.IGNORECASE).strip()
-            if not clean_exec:
-                from engine.audio import speak
-                speak("Hey! I'm listening. What's on your mind?")
-                return {"status": "awake"}
-            cmd = clean_exec
+    # Typing directly in Web HUD is an intentional command — strip any wake word and execute!
+    clean_exec = re.sub(r'^(hey\s+)?(priya|priyansh)\b[,:\s]*', '', cmd, flags=re.IGNORECASE).strip()
+    if clean_exec:
+        cmd = clean_exec
     else:
-        # Session is already active! Clean any accidental leading wake word
-        clean_exec = re.sub(r'^(hey\s+)?priya\b[,:\s]*', '', cmd, flags=re.IGNORECASE).strip()
-        if clean_exec:
-            cmd = clean_exec
+        _chat_session_active = True
+        set_engine_awake(True)
+        from engine.audio import speak
+        speak("Hey! I'm listening. What's on your mind?")
+        return {"status": "awake"}
+
+    _chat_session_active = True
+    set_engine_awake(True)
 
     broadcast_state("thinking", f'Thinking: "{cmd}"', {"heard": cmd})
     import threading
@@ -229,14 +242,32 @@ async def get_system_status():
 @app.websocket("/ws")
 async def websocket_endpoint(websocket: WebSocket):
     global _chat_session_active
+    from engine.persona_manager import (
+        get_active_persona,
+        get_active_persona_name,
+        get_active_persona_id,
+        get_active_wake_words,
+        get_active_greeting
+    )
     await manager.connect(websocket)
     try:
-        # Immediately sync current status & memory to newly connected client
+        # Immediately sync current status, persona & memory to newly connected client
         mood = get_current_mood()
+        active_persona = get_active_persona()
+        active_name = active_persona.get("name", "Priya")
+        active_id = active_persona.get("id", "priya")
+
+        await websocket.send_text(json.dumps({
+            "type": "persona_changed",
+            "persona": active_id,
+            "name": active_name,
+            "gender": active_persona.get("gender", "female"),
+            "ui_theme": active_persona.get("ui_theme", "priya")
+        }))
         await websocket.send_text(json.dumps({
             "type": "state_change",
             "mode": "idle",
-            "caption": "Standing by. Say 'Hey Priya' to speak."
+            "caption": f"Standing by. Say 'Hey {active_name}' to speak."
         }))
         await websocket.send_text(json.dumps({
             "type": "metrics",
@@ -245,20 +276,25 @@ async def websocket_endpoint(websocket: WebSocket):
             "affection": mood.get("affection", 50),
             "patience": mood.get("patience", 85),
             "mood": mood.get("mood", "caring"),
-            "mood_reason": mood.get("reason") or mood.get("mood_reason") or "Ready to assist Shreyans."
+            "mood_reason": mood.get("reason") or mood.get("mood_reason") or f"Ready to assist Shreyans."
         }))
 
         while True:
             data = await websocket.receive_text()
             try:
                 msg = json.loads(data)
+                active_persona = get_active_persona()
+                active_name = active_persona.get("name", "Priya")
+                active_id = active_persona.get("id", "priya")
+                active_wakes = get_active_wake_words()
+
                 if msg.get("type") == "wake_up":
-                    print("\n[Web HUD]: Mic button clicked — waking Priya up.", flush=True)
+                    print(f"\n[Web HUD]: Mic button clicked — waking {active_name} up.", flush=True)
                     _chat_session_active = True
                     from engine.orchestrator import set_engine_awake
                     from engine.audio import speak
                     set_engine_awake(True)
-                    speak("I'm listening! What can I do for you?")
+                    speak(get_active_greeting())
 
                 elif msg.get("type") == "user_command":
                     cmd = msg.get("command", "").strip()
@@ -271,8 +307,9 @@ async def websocket_endpoint(websocket: WebSocket):
 
                         from engine.orchestrator import set_engine_awake
                         cmd_lower = cmd.lower()
-                        has_wake = "hey priya" in cmd_lower or "priya" in cmd_lower
-                        is_sleep_cmd = any(w in cmd_lower for w in ["go to sleep", "sleep", "standby", "dismiss", "goodbye", "bye priya", "that's all"])
+                        has_wake = any(w in cmd_lower for w in active_wakes)
+                        sleep_triggers = ["go to sleep", "sleep", "standby", "dismiss", "goodbye", f"bye {active_name.lower()}", "that's all"]
+                        is_sleep_cmd = any(w in cmd_lower for w in sleep_triggers)
 
                         if is_sleep_cmd:
                             _chat_session_active = False
@@ -280,31 +317,25 @@ async def websocket_endpoint(websocket: WebSocket):
                             from engine.audio import speak
                             sleep_msg = "Going on standby. Call me if you need me, Boss!"
                             speak(sleep_msg)
-                            broadcast_dialogue("priya", sleep_msg)
-                            broadcast_state("idle", "Standing by. Say 'Hey Priya' to speak.")
+                            broadcast_dialogue(active_id, sleep_msg)
+                            broadcast_state("idle", f"Standing by. Say 'Hey {active_name}' to speak.")
                             continue
 
-                        # First message in standby requires wake word; once awake, conversation stays active!
-                        if not _chat_session_active:
-                            if not has_wake:
-                                stand_reply = "I'm on standby, Boss. Say or type 'Hey Priya' first to wake me up!"
-                                print("[Priya]: Standby — wake word required.", flush=True)
-                                broadcast_dialogue("priya", stand_reply)
-                                broadcast_state("idle", "Standing by. Say 'Hey Priya' to speak.")
-                                continue
-                            else:
-                                _chat_session_active = True
-                                set_engine_awake(True)
-                                clean_exec = re.sub(r'^(hey\s+)?priya\b[,:\s]*', '', cmd, flags=re.IGNORECASE).strip()
-                                if not clean_exec:
-                                    from engine.audio import speak
-                                    speak("Hey! I'm listening. What's on your mind?")
-                                    continue
-                                cmd = clean_exec
+                        # Typing directly into Web HUD is an intentional command — strip any wake word and execute!
+                        wake_pattern = r'^(hey\s+)?(' + '|'.join(re.escape(w.replace('hey ', '')) for w in active_wakes) + r')\b[,:\s]*'
+                        clean_exec = re.sub(wake_pattern, '', cmd, flags=re.IGNORECASE).strip()
+                        if clean_exec:
+                            cmd = clean_exec
                         else:
-                            clean_exec = re.sub(r'^(hey\s+)?priya\b[,:\s]*', '', cmd, flags=re.IGNORECASE).strip()
-                            if clean_exec:
-                                cmd = clean_exec
+                            # User just called her name
+                            _chat_session_active = True
+                            set_engine_awake(True)
+                            from engine.audio import speak
+                            speak(get_active_greeting())
+                            continue
+
+                        _chat_session_active = True
+                        set_engine_awake(True)
 
                         broadcast_state("thinking", f'Thinking: "{cmd}"', {"heard": cmd})
                         import threading
@@ -324,17 +355,58 @@ async def websocket_endpoint(websocket: WebSocket):
 if os.path.exists(frontend_dir):
     app.mount("/assets", StaticFiles(directory=os.path.join(frontend_dir, "assets")), name="assets")
 
-    @app.get("/")
-    async def serve_index():
-        return FileResponse(os.path.join(frontend_dir, "index.html"))
+    priya_dir = os.path.join(frontend_dir, "priya")
+    priyansh_dir = os.path.join(frontend_dir, "priyansh")
 
-    @app.get("/style.css")
-    async def serve_css():
-        return FileResponse(os.path.join(frontend_dir, "style.css"))
+    if os.path.exists(priya_dir):
+        app.mount("/priya", StaticFiles(directory=priya_dir, html=False), name="priya")
+    if os.path.exists(priyansh_dir):
+        app.mount("/priyansh", StaticFiles(directory=priyansh_dir, html=False), name="priyansh")
+
+    @app.get("/")
+    async def serve_root():
+        try:
+            from engine.persona_manager import get_active_persona_id
+            if get_active_persona_id() == "priyansh":
+                return FileResponse(os.path.join(priyansh_dir, "priyansh.html"))
+        except Exception:
+            pass
+        return FileResponse(os.path.join(priya_dir, "priya.html"))
 
     @app.get("/app.js")
-    async def serve_js():
+    async def serve_app_js():
         return FileResponse(os.path.join(frontend_dir, "app.js"))
+
+    @app.get("/priya")
+    @app.get("/priya/")
+    async def serve_priya_route():
+        return FileResponse(os.path.join(priya_dir, "priya.html"))
+
+    @app.get("/priyansh")
+    @app.get("/priyansh/")
+    async def serve_priyansh_route():
+        return FileResponse(os.path.join(priyansh_dir, "priyansh.html"))
+
+    @app.get("/priya.html")
+    async def serve_priya_html():
+        return FileResponse(os.path.join(priya_dir, "priya.html"))
+
+    @app.get("/priya.css")
+    @app.get("/style.css")
+    async def serve_priya_css():
+        return FileResponse(os.path.join(priya_dir, "priya.css"))
+
+    @app.get("/priyansh.html")
+    async def serve_priyansh_html():
+        return FileResponse(os.path.join(priyansh_dir, "priyansh.html"))
+
+    @app.get("/priyansh.css")
+    async def serve_priyansh_css():
+        return FileResponse(os.path.join(priyansh_dir, "priyansh.css"))
+
+    @app.get("/index.html")
+    async def serve_legacy_index():
+        return FileResponse(os.path.join(priya_dir, "priya.html"))
 
 
 def run_server_in_thread(port: int = 8000):
@@ -367,7 +439,7 @@ if __name__ == "__main__":
     # 1. Start Web Server in background thread
     print("\n[Priya HUD]: Launching FastAPI server on http://localhost:8000 ...")
     server = run_server_in_thread(port=8000)
-    time.sleep(1.2)
+    time.sleep(1.0)
 
     # 2. Open Web HUD in browser
     try:
