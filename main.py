@@ -27,7 +27,7 @@ if __name__ == "__main__":
     # 1. Start Web Server in background thread
     print("\n[Priya HUD]: Launching FastAPI server on http://localhost:8000 ...")
     server = run_server_in_thread(port=8000)
-    time.sleep(1.2)
+    time.sleep(1.0)
 
     # 2. Open Web HUD in default browser
     try:
