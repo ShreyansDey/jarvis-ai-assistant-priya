@@ -105,14 +105,27 @@ from libraries.applibrary import APPS
 
 
 def launch_application(command: str) -> str:
-    """Launches recognized Windows desktop programs."""
+    """Launches recognized Windows desktop programs, URI schemes, or web apps."""
+    import webbrowser
+    command_lower = command.lower()
     for name, binary in APPS.items():
-        if name in command:
+        if name in command_lower:
             try:
-                subprocess.Popen(binary, shell=True)
-                return f"Opening {name.title()}."
+                if binary.startswith("http://") or binary.startswith("https://"):
+                    webbrowser.open(binary)
+                    return f"Opening {name.title()}."
+                elif binary.startswith("start "):
+                    # Windows URI protocol or start command
+                    subprocess.Popen(binary, shell=True)
+                    return f"Opening {name.title()}."
+                else:
+                    subprocess.Popen(binary, shell=True)
+                    return f"Opening {name.title()}."
             except Exception:
-                return f"Sorry Shreyans, I couldn't open {name}."
+                if "whatsapp" in name:
+                    webbrowser.open("https://web.whatsapp.com")
+                    return "Opening WhatsApp Web in your browser."
+                return f"Sorry Boss, I couldn't open {name}."
     return ""
 
 

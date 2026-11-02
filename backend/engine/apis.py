@@ -199,12 +199,15 @@ def ask_gemini(prompt: str) -> str:
     memory_context = get_memory_context_string()
     recent_dialogue = get_recent_conversation_history(limit=4)
     from engine.mood import get_mood_prompt_instruction
+    from engine.persona_manager import get_active_persona_name, get_active_system_prompt
     mood_instruction = get_mood_prompt_instruction()
+    active_name = get_active_persona_name()
+    persona_prompt = get_active_system_prompt()
 
     url = f"https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key={GEMINI_API_KEY}"
 
-    system_instruction = f"""You are Priya, a deeply warm, curious, articulate, and witty personal AI companion for Shreyans.
-You are NOT a cold corporate chatbot. You speak with natural human charm, emotional presence, and empathy.
+    system_instruction = f"""{persona_prompt}
+You are currently responding as {active_name}.
 
 GUIDELINES:
 1. Keep answers short, conversational, and natural (1 to 2 sentences max). Output will be spoken aloud.
@@ -301,9 +304,11 @@ def dispatch_autonomous_intent(user_command: str) -> dict:
     memory_context = get_memory_context_string()
     mood_instruction = get_mood_prompt_instruction()
 
+    from engine.persona_manager import get_active_persona_name
+    active_name = get_active_persona_name()
     url = f"https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key={GEMINI_API_KEY}"
     instruction = (
-        "You are Priya, the witty, caring, and capable AI desktop companion for Shreyans (also known as Shaan or Boss).\n"
+        f"You are {active_name}, the witty, capable AI desktop companion for Shreyans (also known as Shaan or Boss).\n"
         f"Mood / Vocal Persona: {mood_instruction}\n\n"
         f"{memory_context}\n"
         f"{history_context}\n"
@@ -337,6 +342,9 @@ def dispatch_autonomous_intent(user_command: str) -> dict:
         "- 'fix_code': Automatically repair and fix an error or bug in the active editor file or clipboard (param: 'code_or_query').\n"
         "- 'revert_code': Revert, undo, or rollback the most recent file modification made by Priya.\n"
         "- 'osint_scan': Scan the internet, find where user info/data is published or exposed online, or perform an OSINT digital footprint audit (param: 'target').\n"
+        "- 'check_messages': Inspect who the user messaged last, who messaged them last, recent chat summaries, or unread WhatsApp/Instagram messages (param: 'query').\n"
+        "- 'send_email': Compose, draft, or send an email to someone via Gmail/mail client (param: 'command').\n"
+        "- 'ask_chatgpt': Query or open ChatGPT on screen with a question, prompt, or task (param: 'prompt').\n"
         "- 'weather': Check weather forecast for a city ONLY when user explicitly asks for weather/temperature/rain (param: 'city').\n"
         "- 'chat': General conversation, follow-up questions, facts, trivia, advice, banter, or questions without system actions.\n\n"
         "Return a JSON object conforming strictly to this schema:\n"

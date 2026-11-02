@@ -62,8 +62,25 @@ from engine.project_architect import (
 
 
 def handle_open_command(command: str) -> bool:
-    """Handles opening desktop applications first, then websites."""
-    # 1. Try launching native desktop apps (Notepad, Calculator, etc.)
+    """Handles opening desktop applications first, then websites, with contextual follow-up awareness."""
+    cmd_lower = command.lower().strip()
+
+    # 0. Contextual follow-up opening (e.g. "open then", "launch it", "open it", "open")
+    from libraries.ghost_notifications import get_suggested_app, set_suggested_app
+    suggested = get_suggested_app()
+    if cmd_lower in ["open then", "open it", "launch it", "start it", "open", "open that", "then open", "open it then", "launch"]:
+        target = suggested or "whatsapp"
+        set_suggested_app(None)
+        app_response = launch_application(target)
+        if app_response:
+            speak(app_response)
+            return True
+        elif target in SITES:
+            webbrowser.open(SITES[target])
+            speak(f"Opening {target.title()} for you.")
+            return True
+
+    # 1. Try launching native desktop apps (Notepad, Calculator, WhatsApp, etc.)
     app_response = launch_application(command)
     if app_response:
         speak(app_response)
@@ -71,7 +88,7 @@ def handle_open_command(command: str) -> bool:
 
     # 2. Try opening websites
     for site_name, url in SITES.items():
-        if site_name in command:
+        if site_name in cmd_lower:
             speak(f"Opening {site_name.capitalize()} for you.")
             webbrowser.open(url)
             return True
@@ -95,6 +112,13 @@ def process_command(command: str):
             return
         _last_command = clean_cmd
         _last_command_time = now
+
+    # Evaluate dynamic emotional reactions (patience drop on spam/rudeness, boost on compliments/thanks)
+    try:
+        from engine.mood import process_interaction_mood
+        process_interaction_mood(clean_cmd)
+    except Exception:
+        pass
     # 0. Multi-turn Project Creation State
     if is_in_project_mode():
         if any(w in command for w in ["cancel", "never mind", "stop"]):
@@ -186,8 +210,17 @@ def process_command(command: str):
     elif "close" in command and any(app in command for app in APPS):
         speak(close_application(command))
 
-    # 4. Opening apps & websites
-    elif "open" in command:
+    # 3.5 User confirmation that an app was opened (e.g. "I have opened it in my desktop", "already opened", "opened it")
+    elif any(k in command for k in [
+        "have opened", "already opened", "opened it", "i opened", "opened on desktop",
+        "opened in my desktop", "opened in desktop", "opened whatsapp", "khol diya", "open kar diya"
+    ]):
+        speak("Awesome Boss! Inspecting your messages in ghost mode now...")
+        from libraries.ghost_notifications import announce_ghost_messages
+        speak(announce_ghost_messages("recent messages"))
+
+    # 4. Opening apps & websites (imperative open or follow-up)
+    elif any(verb in command for verb in ["open", "launch", "start"]):
         handle_open_command(command)
 
     # 5. Global Media Controls (Play, Pause, Resume, Next, Previous) - executed silently
@@ -269,6 +302,17 @@ def process_command(command: str):
         from engine.proactive_companion import set_syntax_sentinel
         speak(set_syntax_sentinel(False))
 
+    # 5.8 Persona & Voice Switching (Priya vs Priyansh)
+    elif any(k in command for k in [
+        "switch to priyansh", "switch to priya", "switch to boy", "switch to girl",
+        "switch to boy voice", "switch to girl voice", "switch to male voice",
+        "switch to female voice", "change voice to priyansh", "change voice to priya",
+        "change persona to priyansh", "change persona to priya", "become priyansh",
+        "become priya", "switch persona to priyansh", "switch persona to priya"
+    ]):
+        from engine.persona_manager import switch_persona
+        speak(switch_persona(command))
+
     # 5.9 Rollback / Undo Last File Modification
     elif any(k in command for k in [
         "revert", "undo", "rollback", "revert that", "undo that", "revert file",
@@ -310,10 +354,30 @@ def process_command(command: str):
         "unread message", "unread messages", "whatsapp message", "whatsapp messages",
         "instagram message", "instagram messages", "insta message", "insta messages",
         "check whatsapp", "read whatsapp", "check instagram", "read instagram",
-        "ghost mode message", "ninja mode message", "who sent message", "who sent me"
+        "ghost mode message", "ninja mode message", "who sent message", "who sent me",
+        "whom i messaged", "who i messaged", "whom did i message", "who did i message",
+        "whom i texted", "who i texted", "last person i messaged", "last person i texted",
+        "who messaged me last", "who texted me last", "recent messages", "recent message",
+        "summarize message", "summarize messages", "summary of message", "summary of messages",
+        "what are my messages", "check my chats", "recent chats", "what did they say", "what did they tell"
     ]):
         from libraries.ghost_notifications import announce_ghost_messages
         speak(announce_ghost_messages(command))
+
+    # 6.2 Autonomous Email Assistant (Gmail Web / System Mailer)
+    elif any(k in command for k in [
+        "mail to", "send email", "send an email", "send mail", "write an email",
+        "compose email", "compose an email", "email to", "send a mail", "write email"
+    ]):
+        from libraries.email_assistant import compose_email
+        speak(compose_email(command))
+
+    # 6.3 Autonomous ChatGPT Bridge
+    elif any(k in command for k in [
+        "ask chatgpt", "search on chatgpt", "open chatgpt", "tell chatgpt", "chatgpt se pucho"
+    ]):
+        from libraries.chatgpt_bridge import ask_chatgpt
+        speak(ask_chatgpt(command))
 
     # 6. Conversational greetings & curious dialogue
     elif any(k in command for k in ["let's talk", "let's chat", "talk to me", "ask me something", "ask me a question", "ask me questions", "ask questions", "ask question", "you can ask", "ask me anything", "get to know me", "kuch baat karo", "kotha bolo"]):
@@ -454,6 +518,15 @@ def process_command(command: str):
             speak(previous_track())
         elif action == "play_music":
             speak(play_youtube_direct(params.get("song_name", command)))
+        elif action == "check_messages":
+            from libraries.ghost_notifications import announce_ghost_messages
+            speak(announce_ghost_messages(params.get("query", command)))
+        elif action == "send_email":
+            from libraries.email_assistant import compose_email
+            speak(compose_email(params.get("command", command)))
+        elif action == "ask_chatgpt":
+            from libraries.chatgpt_bridge import ask_chatgpt
+            speak(ask_chatgpt(params.get("prompt", command)))
         else:
             # Natural conversational reply
             speech = intent.get("speech") or ask_gemini(command)
