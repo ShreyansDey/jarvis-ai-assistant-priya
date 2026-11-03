@@ -1,3 +1,5 @@
+import os
+USER_NAME = os.getenv("USER_NAME", "Boss")
 """
 Priya Persistent Memory & Emotional Intelligence Engine (PostgreSQL)
 Implements the 4-tier memory hierarchy from docs/05_MEMORY_AND_DATABASE_SCHEMA.md
@@ -136,12 +138,12 @@ def init_database() -> bool:
 # EPISODIC MEMORY (Facts & Preferences)
 # ==============================================================================
 
-def remember_fact(category: str, predicate: str, obj: str, subject: str = "Shreyans", confidence: float = 1.0):
+def remember_fact(category: str, predicate: str, obj: str, subject: str = None, confidence: float = 1.0):
     """Stores or updates a persistent fact about the user or project in PostgreSQL."""
     conn = get_pg_connection()
     if not conn:
         return
-
+    subject = subject or USER_NAME
     try:
         with conn.cursor() as cur:
             cur.execute("""
@@ -166,12 +168,12 @@ def remember_fact(category: str, predicate: str, obj: str, subject: str = "Shrey
         print(f"Error saving memory: {e}")
 
 
-def recall_memories(subject: str = "Shreyans", limit: Optional[int] = None) -> List[Dict]:
+def recall_memories(subject: str = None, limit: Optional[int] = None) -> List[Dict]:
     """Retrieves persistent facts known about the user from PostgreSQL."""
     conn = get_pg_connection()
     if not conn:
         return []
-
+    subject = subject or USER_NAME
     try:
         with conn.cursor() as cur:
             query = """
@@ -203,14 +205,14 @@ def recall_memories(subject: str = "Shreyans", limit: Optional[int] = None) -> L
 
 def get_memory_context_string() -> str:
     """Formats known memories into a prompt string for Gemini."""
-    facts = recall_memories("Shreyans")
+    facts = recall_memories(USER_NAME)
     if not facts:
         return (
-            "You know Shreyans is your creator and an elite software engineer. "
+            "You know {USER_NAME} is your creator and an elite software engineer. "
             "His tech stack includes Python, C, C++, Java, FastAPI, Flask, React, Redux, PostgreSQL, and SQLite."
         )
 
-    lines = ["Known facts about Shreyans:"]
+    lines = ["Known facts about {USER_NAME}:"]
     for f in facts:
         lines.append(f"- {f['predicate'].replace('_', ' ').title()}: {f['object']}")
     return "\n".join(lines)
@@ -292,7 +294,7 @@ def get_recent_conversation_history(limit: int = 6) -> str:
         # Format oldest to newest
         formatted = []
         for r in reversed(rows):
-            speaker = "Shreyans" if r["sender"] == "user" else "Priya"
+            speaker = USER_NAME if r["sender"] == "user" else "Priya"
             formatted.append(f"{speaker}: {r['content']}")
         return "\n".join(formatted)
 
