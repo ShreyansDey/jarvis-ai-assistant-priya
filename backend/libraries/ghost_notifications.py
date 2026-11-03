@@ -14,6 +14,7 @@ import re
 import sys
 import time
 import urllib.parse
+import psutil
 from typing import List, Dict, Optional
 
 # In-memory ghost message cache
@@ -31,6 +32,36 @@ def set_suggested_app(app: Optional[str]):
     global _last_suggested_app
     _last_suggested_app = app
 
+def _is_whatsapp_window(w, mod) -> bool:
+    """Verifies that an accessibility element is an authentic WhatsApp desktop window."""
+    try:
+        name = (w.CurrentName or "").strip().lower()
+        pid = w.CurrentProcessId
+
+        try:
+            p = psutil.Process(pid)
+            p_name = p.name().lower()
+        except Exception:
+            p_name = ""
+
+        # 1. Direct WhatsApp process executable
+        if "whatsapp" in p_name:
+            return True
+
+        # 2. Windows 11 Store UWP / WinUI3 container hosting WhatsApp
+        if "applicationframehost" in p_name and name == "whatsapp":
+            return True
+
+        # 3. Exact title is 'whatsapp' and not a browser or developer tool
+        tools = ["chrome", "msedge", "firefox", "brave", "code", "devenv", "notepad"]
+        if name == "whatsapp" and not any(t in p_name for t in tools):
+            return True
+
+        return False
+    except Exception:
+        return False
+
+
 def _get_uia_interface():
     """Lazily creates and returns the Windows UIAutomation COM interface."""
     try:
@@ -39,6 +70,132 @@ def _get_uia_interface():
         return comtypes.client.CreateObject(mod.CUIAutomation), mod
     except Exception:
         return None, None
+
+
+def _clean_message_gist(sender: str, text: str) -> str:
+    """Uses fast LLM reasoning or concise sentence boundary to summarize ANY long message into a crisp gist."""
+    if not text or text == "Chat open":
+        return "Chat open"
+
+    clean_t = text.strip()
+    if len(clean_t) <= 65 and "\n" not in clean_t:
+        return clean_t
+
+    # Attempt fast LLM summary via Groq / Gemini in ~250ms
+    try:
+        from engine.apis import call_groq_llm
+        prompt = (
+            f"Summarize this incoming message from {sender} into a single natural phrase under 12 words. "
+            f"Do not include quotes, prefixes, or intro phrases. Message: {clean_t[:400]}"
+        )
+        gist = call_groq_llm(system_prompt="You are Priya. Summarize messages concisely.", user_prompt=prompt, max_tokens=35)
+        if gist and len(gist.strip()) > 3:
+            return gist.strip().strip('"').strip("'")
+    except Exception:
+        pass
+
+    # Fast offline fallback: extract first sentence up to 75 characters
+    first_thought = re.split(r'[.!?\n]+', clean_t)[0].strip()
+    if len(first_thought) > 75:
+        first_thought = first_thought[:72].rsplit(' ', 1)[0] + "..."
+    return first_thought or clean_t[:75]
+
+
+def _parse_whatsapp_item(raw_name: str) -> Optional[dict]:
+    """Parses a WhatsApp conversation item label with accurate contact, sender, time, and recency weight."""
+    if not raw_name:
+        return None
+    name = raw_name.strip()
+    if name.startswith(("•", "*", "-", "#", "[", "`", ">", "|")):
+        return None
+
+    is_pinned = bool(re.search(r'\bpinned(?:\s+chat)?\b', name, flags=re.IGNORECASE))
+    clean = re.sub(r'\b(pinned\s+chat|pinned|muted)\b', '', name, flags=re.IGNORECASE).strip()
+
+    unread_match = re.search(r'(\d+)\s+unread(?:\s+messages?)?', clean, flags=re.IGNORECASE)
+    is_unread = bool(unread_match)
+    clean = re.sub(r'\d+\s+unread(?:\s+messages?)?', '', clean, flags=re.IGNORECASE).strip()
+
+    # Match time format: 10:45 AM, 23:15, Yesterday, Today, Sunday-Monday, or dates
+    time_match = re.search(r'\b(\d{1,2}:\d{2}(?:\s*[AaPp][Mm])?|[Yy]esterday|[Tt]oday|[Mm]onday|[Tt]uesday|[Ww]ednesday|[Tt]hursday|[Ff]riday|[Ss]aturday|[Ss]unday|\d{1,2}[/-]\d{1,2}(?:[/-]\d{2,4})?)\b', clean)
+
+    time_str = "Recent"
+    timestamp_weight = 0
+
+    if time_match:
+        time_str = time_match.group(1).strip()
+        before_time = clean[:time_match.start()].strip()
+        after_time = clean[time_match.end():].strip()
+
+        t_low = time_str.lower()
+        if re.search(r'\d{1,2}:\d{2}', t_low):
+            # Today's message with time - highest priority
+            h_m = re.findall(r'\d+', t_low)
+            hh = int(h_m[0]) if len(h_m) > 0 else 0
+            mm = int(h_m[1]) if len(h_m) > 1 else 0
+            if "pm" in t_low and hh < 12:
+                hh += 12
+            elif "am" in t_low and hh == 12:
+                hh = 0
+            timestamp_weight = 100000 + (hh * 60 + mm)
+        elif "today" in t_low:
+            timestamp_weight = 90000
+        elif "yesterday" in t_low:
+            timestamp_weight = 50000
+        elif any(d in t_low for d in ["monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"]):
+            timestamp_weight = 20000
+        else:
+            timestamp_weight = 5000
+
+        contact = before_time
+        msg_body = after_time
+        sender = contact
+
+        if ":" in msg_body:
+            s_part, p_part = msg_body.split(":", 1)
+            # Only treat s_part as a sender name if it's short (<= 25 chars) and contains no markdown/links
+            if len(s_part.strip()) <= 25 and not any(ch in s_part for ch in ["#", "\n", "*", "---", "http", "/", "\\", "{", "}", "[", "]"]):
+                sender = s_part.strip() or contact
+                raw_preview = p_part.strip()
+            else:
+                sender = contact
+                raw_preview = msg_body.strip()
+        else:
+            sender = contact
+            raw_preview = msg_body or "Chat open"
+
+        # Apply dynamic AI gist condensation
+        preview = _clean_message_gist(sender, raw_preview)
+
+    else:
+        # Fallback to comma / delimiter separation
+        parts = [p.strip() for p in re.split(r'[,|\n]+', clean) if p.strip()]
+        contact = parts[0] if parts else clean
+        preview = _clean_message_gist(sender, parts[1]) if len(parts) > 1 else "Chat open"
+        sender = contact
+        timestamp_weight = 1000
+
+    if not contact or any(k in contact.lower() for k in [
+        "search", "filter", "chats", "status", "channels",
+        "communities", "settings", "profile", "archived", "starred", "new chat", "camera"
+    ]):
+        return None
+
+    is_outgoing = preview.lower().startswith("you:") or "you:" in preview.lower() or sender.lower() == "you"
+    clean_prev = re.sub(r'^(you:\s*|\d+\s+unread\s+(message|messages)?\s*)', '', preview, flags=re.IGNORECASE).strip()
+
+    return {
+        "contact": contact,
+        "sender": sender or contact,
+        "preview": clean_prev or preview or "Chat open",
+        "app": "WhatsApp",
+        "time": time_str,
+        "timestamp_weight": timestamp_weight,
+        "is_pinned": is_pinned,
+        "is_outgoing": is_outgoing,
+        "is_unread": is_unread,
+        "timestamp": time.time()
+    }
 
 
 def scan_whatsapp_desktop() -> List[Dict[str, str]]:
@@ -54,77 +211,158 @@ def scan_whatsapp_desktop() -> List[Dict[str, str]]:
 
     try:
         root = uia.GetRootElement()
-        cond_name = uia.CreatePropertyCondition(mod.UIA_NamePropertyId, "WhatsApp")
-        whatsapp_win = root.FindFirst(mod.TreeScope_Children, cond_name)
+        true_cond = uia.CreateTrueCondition()
+        all_wins = root.FindAll(mod.TreeScope_Children, true_cond)
 
-        if not whatsapp_win:
-            true_cond = uia.CreateTrueCondition()
-            all_wins = root.FindAll(mod.TreeScope_Children, true_cond)
-            for i in range(all_wins.Length):
-                w = all_wins.GetElement(i)
-                try:
-                    name = (w.CurrentName or "").lower()
-                    if "whatsapp" in name:
-                        whatsapp_win = w
-                        break
-                except Exception:
-                    continue
+        whatsapp_win = None
+        for i in range(all_wins.Length):
+            w = all_wins.GetElement(i)
+            if _is_whatsapp_window(w, mod):
+                whatsapp_win = w
+                break
 
         if not whatsapp_win:
             return messages
 
-        # Find list items inside WhatsApp window (ControlTypeId 50007 = ListItem)
+        # Find list items or data items inside WhatsApp window (50007 = ListItem, 50029 = DataItem)
         cond_list_item = uia.CreatePropertyCondition(mod.UIA_ControlTypePropertyId, 50007)
-        items = whatsapp_win.FindAll(mod.TreeScope_Descendants, cond_list_item)
+        cond_data_item = uia.CreatePropertyCondition(mod.UIA_ControlTypePropertyId, 50029)
+        cond_or = uia.CreateOrCondition(cond_list_item, cond_data_item)
+        items = whatsapp_win.FindAll(mod.TreeScope_Descendants, cond_or)
 
-        for i in range(min(items.Length, 20)):
+        seen_contacts = set()
+        for i in range(min(items.Length, 35)):
             item = items.GetElement(i)
             try:
                 name = (item.CurrentName or "").strip()
+
+                # If name is empty, inspect child text elements (50020 = Text)
                 if not name:
-                    continue
+                    cond_text = uia.CreatePropertyCondition(mod.UIA_ControlTypePropertyId, 50020)
+                    text_elems = item.FindAll(mod.TreeScope_Children, cond_text)
+                    child_texts = [text_elems.GetElement(j).CurrentName.strip() for j in range(text_elems.Length) if text_elems.GetElement(j).CurrentName]
+                    if child_texts:
+                        name = " ".join(child_texts)
 
-                parts = [p.strip() for p in name.split(",") if p.strip()]
-                if not parts:
-                    continue
-
-                contact = parts[0]
-                # Filter out system controls or non-conversation items
-                if any(k in contact.lower() for k in ["search", "filter", "chats", "status", "channels", "communities", "settings", "profile"]):
-                    continue
-
-                raw_snippet = parts[1] if len(parts) > 1 else ""
-                time_str = parts[-1] if len(parts) > 2 else "Recent"
-                is_unread = any("unread" in p.lower() for p in parts)
-                is_outgoing = raw_snippet.lower().startswith("you:") or "you:" in raw_snippet.lower()
-
-                clean_prev = re.sub(r'^(you:\s*|\d+\s+unread\s+(message|messages)?\s*)', '', raw_snippet, flags=re.IGNORECASE).strip()
-
-                messages.append({
-                    "contact": contact,
-                    "sender": "You" if is_outgoing else contact,
-                    "preview": clean_prev or raw_snippet or "Chat open",
-                    "app": "WhatsApp",
-                    "time": time_str,
-                    "is_outgoing": is_outgoing,
-                    "is_unread": is_unread,
-                    "timestamp": time.time()
-                })
+                parsed = _parse_whatsapp_item(name)
+                if parsed:
+                    contact_key = parsed["contact"].lower().strip()
+                    # Deduplicate: only record each unique contact once with their latest message
+                    if contact_key not in seen_contacts:
+                        seen_contacts.add(contact_key)
+                        messages.append(parsed)
             except Exception:
                 continue
+
+        # Sort messages by recency weight descending so latest time comes first
+        messages.sort(key=lambda m: m.get("timestamp_weight", 0), reverse=True)
 
     except Exception as e:
         print(f"[GhostMode]: WhatsApp scan notice: {e}")
 
     return messages
 
+def scan_telegram_desktop() -> List[Dict[str, str]]:
+    """Scans Telegram Desktop for unread notifications and conversations."""
+    messages = []
+    try:
+        import win32gui
+        wins = []
+        def enum_cb(hwnd, res):
+            if win32gui.IsWindowVisible(hwnd):
+                t = win32gui.GetWindowText(hwnd).strip()
+                if t:
+                    res.append((hwnd, t))
+            return True
+        win32gui.EnumWindows(enum_cb, wins)
+
+        for hwnd, title in wins:
+            if "telegram" in title.lower():
+                tg_match = re.search(r'telegram\s*(?:\(([0-9]+)\))?', title, flags=re.IGNORECASE)
+                if tg_match and tg_match.group(1):
+                    count = tg_match.group(1)
+                    messages.append({
+                        "contact": "Telegram",
+                        "sender": "Telegram Contact",
+                        "preview": f"You have {count} unread Telegram message(s).",
+                        "app": "Telegram",
+                        "time": "Just now",
+                        "is_outgoing": False,
+                        "is_unread": True,
+                        "timestamp": time.time(),
+                        "timestamp_weight": 95000
+                    })
+                else:
+                    messages.append({
+                        "contact": "Telegram",
+                        "sender": "Telegram",
+                        "preview": "Telegram Desktop is active with no unread messages.",
+                        "app": "Telegram",
+                        "time": "Active",
+                        "is_outgoing": False,
+                        "is_unread": False,
+                        "timestamp": time.time(),
+                        "timestamp_weight": 1000
+                    })
+    except Exception:
+        pass
+    return messages
+
+
+def scan_discord_desktop() -> List[Dict[str, str]]:
+    """Scans Discord Desktop for unread mentions, notifications, and DMs."""
+    messages = []
+    try:
+        import win32gui
+        wins = []
+        def enum_cb(hwnd, res):
+            if win32gui.IsWindowVisible(hwnd):
+                t = win32gui.GetWindowText(hwnd).strip()
+                if t:
+                    res.append((hwnd, t))
+            return True
+        win32gui.EnumWindows(enum_cb, wins)
+
+        for hwnd, title in wins:
+            if "discord" in title.lower():
+                disc_match = re.search(r'\(([0-9•]+)\)\s*.*discord', title, flags=re.IGNORECASE)
+                if disc_match:
+                    cnt = disc_match.group(1)
+                    messages.append({
+                        "contact": "Discord",
+                        "sender": "Discord User",
+                        "preview": f"You have unread Discord notifications ({cnt}).",
+                        "app": "Discord",
+                        "time": "Just now",
+                        "is_outgoing": False,
+                        "is_unread": True,
+                        "timestamp": time.time(),
+                        "timestamp_weight": 95000
+                    })
+                else:
+                    messages.append({
+                        "contact": "Discord",
+                        "sender": "Discord",
+                        "preview": "Discord is active with no unread direct messages.",
+                        "app": "Discord",
+                        "time": "Active",
+                        "is_outgoing": False,
+                        "is_unread": False,
+                        "timestamp": time.time(),
+                        "timestamp_weight": 1000
+                    })
+    except Exception:
+        pass
+    return messages
+
 
 def scan_browser_social_tabs() -> List[Dict[str, str]]:
-    """Scans browser window titles for WhatsApp Web and Instagram Direct notifications."""
+    """Scans browser window titles AND background tabs for WhatsApp Web, Instagram Direct, and other tabs."""
     messages = []
     try:
         import win32gui
 
+        wins = []
         def enum_cb(hwnd, res):
             if win32gui.IsWindowVisible(hwnd):
                 title = win32gui.GetWindowText(hwnd).strip()
@@ -132,39 +370,91 @@ def scan_browser_social_tabs() -> List[Dict[str, str]]:
                     res.append((hwnd, title))
             return True
 
-        wins = []
         win32gui.EnumWindows(enum_cb, wins)
+        tab_titles = [t for _, t in wins]
 
-        for hwnd, title in wins:
-            # WhatsApp Web: e.g. "(1) WhatsApp" or "(3) WhatsApp - Google Chrome"
-            wa_match = re.search(r'\(([0-9]+)\)\s*whatsapp', title, flags=re.IGNORECASE)
-            if wa_match:
-                count = wa_match.group(1)
-                messages.append({
-                    "contact": "WhatsApp Web",
-                    "sender": "WhatsApp Contact",
-                    "preview": f"You have {count} unread WhatsApp conversation(s).",
-                    "app": "WhatsApp Web",
-                    "time": "Just now",
-                    "is_outgoing": False,
-                    "is_unread": True,
-                    "timestamp": time.time()
-                })
+        # Inspect browser windows for background TabItem elements via UIAutomation
+        uia, mod = _get_uia_interface()
+        if uia and mod:
+            try:
+                root = uia.GetRootElement()
+                true_cond = uia.CreateTrueCondition()
+                top_wins = root.FindAll(mod.TreeScope_Children, true_cond)
+                for i in range(min(top_wins.Length, 15)):
+                    w = top_wins.GetElement(i)
+                    try:
+                        c_name = (w.CurrentClassName or "").lower()
+                        if "chrome_widgetwin" in c_name or "applicationframe" in c_name:
+                            cond_tab = uia.CreatePropertyCondition(mod.UIA_ControlTypePropertyId, 50019)
+                            tabs = w.FindAll(mod.TreeScope_Descendants, cond_tab)
+                            for j in range(min(tabs.Length, 30)):
+                                tab_t = (tabs.GetElement(j).CurrentName or "").strip()
+                                if tab_t and tab_t not in tab_titles:
+                                    tab_titles.append(tab_t)
+                    except Exception:
+                        continue
+            except Exception:
+                pass
 
-            # Instagram Direct: e.g. "(2) Instagram" or "(1) Messages • Instagram"
-            ig_match = re.search(r'\(([0-9]+)\)\s*(messages\s*•\s*)?instagram', title, flags=re.IGNORECASE)
-            if ig_match:
-                count = ig_match.group(1)
-                messages.append({
-                    "contact": "Instagram Direct",
-                    "sender": "Instagram Contact",
-                    "preview": f"You have {count} unread Instagram message(s).",
-                    "app": "Instagram",
-                    "time": "Just now",
-                    "is_outgoing": False,
-                    "is_unread": True,
-                    "timestamp": time.time()
-                })
+        for title in tab_titles:
+            # 1. WhatsApp Web
+            if "whatsapp" in title.lower():
+                wa_match = re.search(r'\(([0-9]+)\)\s*whatsapp', title, flags=re.IGNORECASE)
+                if wa_match:
+                    count = wa_match.group(1)
+                    messages.append({
+                        "contact": "WhatsApp Web",
+                        "sender": "WhatsApp Contact",
+                        "preview": f"You have {count} unread WhatsApp conversation(s).",
+                        "app": "WhatsApp",
+                        "time": "Just now",
+                        "is_outgoing": False,
+                        "is_unread": True,
+                        "timestamp": time.time(),
+                        "timestamp_weight": 95000
+                    })
+                else:
+                    messages.append({
+                        "contact": "WhatsApp Web",
+                        "sender": "WhatsApp Web",
+                        "preview": "WhatsApp Web is active in your browser with no unread notifications.",
+                        "app": "WhatsApp",
+                        "time": "Active",
+                        "is_outgoing": False,
+                        "is_unread": False,
+                        "timestamp": time.time(),
+                        "timestamp_weight": 1000
+                    })
+
+            # 2. Instagram Direct & Web (Matches "Instagram", "Inbox • Chats", "Direct •")
+            is_ig = any(k in title.lower() for k in ["instagram", "inbox • chats", "direct • instagram", "direct messages"])
+            if is_ig:
+                ig_unread = re.search(r'\(([0-9]+)\)', title)
+                if ig_unread:
+                    count = ig_unread.group(1)
+                    messages.append({
+                        "contact": "Instagram Direct",
+                        "sender": "Instagram Contact",
+                        "preview": f"You have {count} unread Instagram message(s).",
+                        "app": "Instagram",
+                        "time": "Just now",
+                        "is_outgoing": False,
+                        "is_unread": True,
+                        "timestamp": time.time(),
+                        "timestamp_weight": 95000
+                    })
+                else:
+                    messages.append({
+                        "contact": "Instagram Direct",
+                        "sender": "Instagram",
+                        "preview": "Instagram is active with no unread messages.",
+                        "app": "Instagram",
+                        "time": "Active",
+                        "is_outgoing": False,
+                        "is_unread": False,
+                        "timestamp": time.time(),
+                        "timestamp_weight": 1000
+                    })
     except Exception:
         pass
 
@@ -172,28 +462,57 @@ def scan_browser_social_tabs() -> List[Dict[str, str]]:
 
 
 def get_all_ghost_messages() -> List[Dict[str, str]]:
-    """Gathers all recent conversations and unread alerts across WhatsApp and social apps."""
+    """Gathers all recent conversations across WhatsApp, Instagram, Telegram, and Discord."""
     results = []
     results.extend(scan_whatsapp_desktop())
     results.extend(scan_browser_social_tabs())
+    results.extend(scan_telegram_desktop())
+    results.extend(scan_discord_desktop())
 
     for m in _ghost_message_cache:
         if m not in results:
             results.append(m)
 
+    # Sort all messages by timestamp_weight descending
+    results.sort(key=lambda m: m.get("timestamp_weight", 0), reverse=True)
     return results
 
 
 def announce_ghost_messages(query: str = "") -> str:
     """
-    Intelligently answers questions about incoming, outgoing, or recent messages:
-    - "whom did I message last" / "who I messaged"
-    - "who messaged me last"
-    - "recent messages summary"
-    - "any unread messages"
+    Intelligently answers questions about incoming, outgoing, or recent messages across:
+    WhatsApp, Instagram, Telegram, and Discord with explicit platform filtering.
     """
     q = (query or "").lower().strip()
-    all_msgs = get_all_ghost_messages()
+
+    # Detect if user asked for a specific platform
+    target_app = None
+    if any(k in q for k in ["instagram", "insta", "ig"]):
+        target_app = "Instagram"
+    elif any(k in q for k in ["whatsapp", "wa"]):
+        target_app = "WhatsApp"
+    elif any(k in q for k in ["telegram", "tg"]):
+        target_app = "Telegram"
+    elif any(k in q for k in ["discord"]):
+        target_app = "Discord"
+
+    all_raw = get_all_ghost_messages()
+
+    # Filter to specific platform if user requested it
+    if target_app:
+        all_msgs = [m for m in all_raw if target_app.lower() in m.get("app", "").lower()]
+    else:
+        all_msgs = all_raw
+
+    app_label = target_app or "social channels"
+
+    # If user asked for an app and none found open or active
+    if target_app and not all_msgs:
+        set_suggested_app(target_app.lower())
+        return (
+            f"I checked {target_app} in ghost mode, Boss. {target_app} isn't currently open on your screen or browser right now. "
+            f"Say 'Open {target_app}' if you'd like me to launch it for you!"
+        )
 
     # 1. WHOM DID I MESSAGE LAST (Outgoing)
     is_asking_last_sent = any(k in q for k in [
@@ -209,89 +528,66 @@ def announce_ghost_messages(query: str = "") -> str:
             contact = target.get("contact", "a contact")
             preview = target.get("preview", "")
             time_str = target.get("time", "recently")
-            return f"You last messaged {contact} around {time_str}. You said: '{preview}'."
+            app = target.get("app", "WhatsApp")
+            return f"On {app}, you last messaged {contact} around {time_str}. You said: '{preview}'."
         elif all_msgs:
-            # Fallback to the topmost conversation if is_outgoing flag was ambiguous
             top = all_msgs[0]
             contact = top.get("contact", "your latest chat")
             preview = top.get("preview", "")
-            return f"Your latest active conversation was with {contact}. The last snippet shows: '{preview}'."
+            app = top.get("app", "WhatsApp")
+            return f"On {app}, your latest active conversation was with {contact}. The last snippet shows: '{preview}'."
         else:
-            set_suggested_app("whatsapp")
-            return (
-                "I checked your WhatsApp and social channels in ghost mode, Boss. "
-                "WhatsApp isn't currently open on your screen so I can't read your active chat list. "
-                "Say 'Open WhatsApp' if you'd like me to launch it for you!"
-            )
+            set_suggested_app(target_app.lower() if target_app else "whatsapp")
+            return f"I checked {app_label} in ghost mode, Boss. No active message threads were found."
 
     # 2. WHO MESSAGED ME LAST (Incoming)
     is_asking_last_received = any(k in q for k in [
         "who messaged me", "who texted me", "who sent me", "who messaged last",
         "who texted last", "last message received", "latest message received",
-        "who wrote to me", "who Pinged me"
+        "who wrote to me", "who pinged me", "who messaged", "for instagram", "on instagram",
+        "for insta", "on insta", "for telegram", "on telegram", "for whatsapp", "on whatsapp"
     ])
 
-    if is_asking_last_received:
+    if is_asking_last_received or target_app:
         incoming = [m for m in all_msgs if not m.get("is_outgoing")]
         if incoming:
             target = incoming[0]
-            contact = target.get("contact") or target.get("sender", "a contact")
+            contact = target.get("contact") or "a contact"
+            sender = target.get("sender") or contact
             preview = target.get("preview", "")
             time_str = target.get("time", "recently")
-            app = target.get("app", "WhatsApp")
-            return f"On {app}, {contact} messaged you last around {time_str}. They said: '{preview}'."
+            app = target.get("app", target_app or "WhatsApp")
+
+            if "active in your browser" in preview.lower() or "active with no unread" in preview.lower():
+                return f"On {app}, {preview}"
+            elif sender and sender != contact and sender != "You":
+                return f"On {app}, in {contact}, {sender} messaged at {time_str} saying: '{preview}'."
+            else:
+                return f"On {app}, {contact} messaged you last around {time_str}. They said: '{preview}'."
         elif all_msgs:
             top = all_msgs[0]
             contact = top.get("contact", "your latest chat")
             preview = top.get("preview", "")
-            return f"Your most recent message activity is from {contact}: '{preview}'."
+            app = top.get("app", target_app or "WhatsApp")
+            return f"On {app}, your most recent message activity is from {contact}: '{preview}'."
         else:
-            set_suggested_app("whatsapp")
-            return (
-                "I checked your desktop in ghost mode, Boss. WhatsApp isn't currently open right now. "
-                "You can say 'Open WhatsApp' and I'll launch it for you immediately!"
-            )
+            set_suggested_app(target_app.lower() if target_app else "whatsapp")
+            return f"I checked {app_label} in ghost mode, Boss. No new or unread messages were detected."
 
     # 3. RECENT MESSAGES / SUMMARY
-    is_asking_summary = any(k in q for k in [
-        "recent message", "recent messages", "summarize message", "summarize messages",
-        "summary of message", "summary of messages", "what are my messages",
-        "check my chats", "recent chats", "what did they say", "what did they tell"
-    ])
-
-    if is_asking_summary:
-        if all_msgs:
-            lines = []
-            for m in all_msgs[:3]:
-                sender = m.get("sender") or m.get("contact", "Contact")
-                prev = m.get("preview", "")
-                app = m.get("app", "WhatsApp")
-                lines.append(f"{sender} on {app} ('{prev}')")
-            summary = "; ".join(lines)
-            return f"Here is a quick summary of your recent conversations in ghost mode: {summary}. Your read receipts and blue ticks remain 100% untouched!"
-        else:
-            set_suggested_app("whatsapp")
-            return (
-                "No recent messages visible on your desktop right now, Boss. "
-                "If WhatsApp is closed, just say 'Open WhatsApp' and I'll pull it up!"
-            )
-
-    # 4. DEFAULT: UNREAD MESSAGES / GENERAL CHECK
-    unreads = [m for m in all_msgs if m.get("is_unread")]
-    if unreads:
-        parts = []
-        for m in unreads[:3]:
-            sender = m.get("contact") or m.get("sender", "Someone")
-            prev = m.get("preview", "")
-            app = m.get("app", "WhatsApp")
-            parts.append(f"On {app}, {sender} sent: '{prev}'")
-        summary = ". ".join(parts)
-        return f"Boss, here are your unread messages in ghost mode: {summary}. Your chats were not opened, so blue ticks are untouched!"
-
     if all_msgs:
-        top = all_msgs[0]
-        contact = top.get("contact", "your latest chat")
-        prev = top.get("preview", "")
-        return f"You have no unread messages, Boss! Everything is caught up. Your last conversation was with {contact}: '{prev}'."
-
-    return "Checked your messaging apps in ghost mode, Boss. You have no unread messages right now! Everything is quiet."
+        lines = []
+        for m in all_msgs[:3]:
+            c = m.get("contact", "Contact")
+            s = m.get("sender", c)
+            p = m.get("preview", "")
+            t = m.get("time", "recently")
+            a = m.get("app", "App")
+            if s and s != c and s != "You":
+                lines.append(f"{a} ({c} from {s} at {t}): '{p}'")
+            else:
+                lines.append(f"{a} ({c} at {t}): '{p}'")
+        return f"Here is what I found in ghost mode across your channels: " + "; ".join(lines) + "."
+    else:
+        set_suggested_app(target_app.lower() if target_app else "whatsapp")
+        return f"I checked {app_label} in ghost mode, Boss. You have no new or unread messages right now."
