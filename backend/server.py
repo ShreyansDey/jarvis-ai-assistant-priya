@@ -14,7 +14,8 @@ from fastapi import FastAPI, WebSocket, WebSocketDisconnect
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 from fastapi.responses import FileResponse
-from pydantic import BaseModel
+import secrets
+from pydantic import BaseModel, Field
 
 # Ensure backend root and project root are in sys.path
 backend_dir = os.path.dirname(os.path.abspath(__file__))
@@ -187,23 +188,23 @@ frontend_dir = os.path.join(project_root, "frontend")
 
 # Command Request Schema
 class CommandRequest(BaseModel):
-    command: str
+    command: str = Field(..., max_length=2048, description="User command bounded to 2048 chars to mitigate ReDoS and buffer bloat")
     mute_speech: bool = False
-    token: str = ""
+    token: str = Field("", max_length=256, description="Optional security token bounded to 256 chars")
 
 _chat_session_active = False
 
 def is_request_authorized(provided_token: str = "", headers=None) -> bool:
-    """Verifies optional API_TOKEN if configured in environment."""
+    """Verifies optional API_TOKEN using constant-time comparison to prevent timing attacks."""
     if not API_TOKEN:
         return True
-    if provided_token and provided_token == API_TOKEN:
+    if provided_token and secrets.compare_digest(provided_token, API_TOKEN):
         return True
     if headers:
         auth_header = headers.get("authorization", "") or headers.get("x-api-token", "")
         if auth_header.startswith("Bearer "):
             auth_header = auth_header[7:].strip()
-        if auth_header == API_TOKEN:
+        if auth_header and secrets.compare_digest(auth_header, API_TOKEN):
             return True
     return False
 
