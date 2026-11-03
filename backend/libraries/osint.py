@@ -4,6 +4,7 @@ Scans public internet platforms, developer registries, and GitHub footprint
 to detect where a user's data, email, or usernames are publicly exposed.
 """
 
+import os
 import re
 import json
 import time
