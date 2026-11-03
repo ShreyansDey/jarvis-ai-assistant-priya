@@ -1,3 +1,4 @@
+import sys
 import os
 import json
 import re
@@ -126,7 +127,7 @@ def build_and_run_project(user_reply: str) -> str:
     default_lang = session["detected_language"]
 
     system_instruction = (
-        "You are an elite Senior Software Architect AI for {USER_NAME}.\n"
+        f"You are an elite Senior Software Architect AI for {USER_NAME}.\n"
         "Your task is to scaffold, design, and write a complete, working software project.\n\n"
         f"The root projects directory on Windows is: {BASE_DIR}\n"
         f"By default, organize by language under {BASE_DIR}\\{default_lang}\\, "
@@ -138,7 +139,7 @@ def build_and_run_project(user_reply: str) -> str:
         "{\n"
         '  "project_name": "Folder_Name_Without_Spaces",\n'
         '  "language": "Python | JavaScript | Web | C_prog | etc.",\n'
-        '  "target_directory": "D:\\\\Shaan\\\\<Language>\\\\<ProjectName>",\n'
+        f'  "target_directory": "{BASE_DIR}\\\\<Language>\\\\<ProjectName>",\n'
         '  "description": "Short explanation of the project",\n'
         '  "files": [\n'
         '    {\n'
@@ -169,7 +170,7 @@ def build_and_run_project(user_reply: str) -> str:
         data = json.loads(result_text)
 
         target_dir = data.get("target_directory")
-        if not target_dir or not target_dir.startswith("D:\\"):
+        if not target_dir or not os.path.isabs(target_dir):
             proj_name = data.get("project_name", "New_Project").replace(" ", "_")
             lang = data.get("language", default_lang)
             target_dir = os.path.join(BASE_DIR, lang, proj_name)
@@ -206,11 +207,7 @@ def build_and_run_project(user_reply: str) -> str:
         if data.get("is_runnable_python", False) and entry_file.endswith(".py"):
             entry_path = os.path.join(target_dir, entry_file)
             if os.path.exists(entry_path):
-                python_exe = os.path.join(
-                    os.path.dirname(__file__), "..", ".venv", "Scripts", "python.exe"
-                )
-                if not os.path.exists(python_exe):
-                    python_exe = "python"
+                python_exe = sys.executable
 
                 # Extract content of the main entry file
                 main_code = ""
@@ -309,9 +306,7 @@ def handle_interactive_program_input(user_utterance: str) -> str:
         inputs_to_send = dispatch.get("inputs_to_send", staged_inputs)
         input_payload = "\n".join(inputs_to_send) + "\n\n"
 
-        python_exe = os.path.join(os.path.dirname(__file__), "..", ".venv", "Scripts", "python.exe")
-        if not os.path.exists(python_exe):
-            python_exe = "python"
+        python_exe = sys.executable
 
         try:
             run_res = subprocess.run(
