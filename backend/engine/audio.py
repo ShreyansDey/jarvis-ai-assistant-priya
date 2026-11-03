@@ -183,14 +183,24 @@ def speak(text: str):
 
 def get_microphone() -> sr.Microphone:
     """Automatically selects Bluetooth earphones if connected, otherwise falls back to PC mic."""
-    mic_names = sr.Microphone.list_microphone_names()
-    for index, name in enumerate(mic_names):
-        name_lower = name.lower()
-        if (
-            any(keyword in name_lower for keyword in ["headset", "bluetooth", "hands-free", "hp ro11"])
-            and "bthhfenum" not in name_lower
-        ):
-            return sr.Microphone(device_index=index)
+    try:
+        mic_names = sr.Microphone.list_microphone_names()
+        for index, name in enumerate(mic_names):
+            name_lower = name.lower()
+            if (
+                any(keyword in name_lower for keyword in ["headset", "bluetooth", "hands-free", "hp ro11"])
+                and "bthhfenum" not in name_lower
+            ):
+                # Verify device is active and can be opened
+                try:
+                    m = sr.Microphone(device_index=index)
+                    with m as source:
+                        pass
+                    return m
+                except Exception:
+                    pass
+    except Exception:
+        pass
 
     return sr.Microphone()
 
