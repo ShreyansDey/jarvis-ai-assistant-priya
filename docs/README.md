@@ -19,6 +19,7 @@ Welcome to the definitive architectural, product, and engineering blueprint for 
 | **[08_JARVIS_CAPABILITIES_AND_ROADMAP.md](08_JARVIS_CAPABILITIES_AND_ROADMAP.md)** | Deep-dive lore breakdown of Tony Stark's J.A.R.V.I.S., comparison audit (Done vs Ocean Left), and engineering roadmap. |
 | **[09_SECURITY_AUDIT_AND_PENETRATION_TESTING_GUIDE.md](09_SECURITY_AUDIT_AND_PENETRATION_TESTING_GUIDE.md)** | Definitive cybersecurity audit playbook: 7-pillar threat matrix, timing attack defenses, ReDoS mitigation, and PII scrubbing. |
 | **[10_GITHUB_WORKFLOW_AND_AUTOMATION_GUIDE.md](10_GITHUB_WORKFLOW_AND_AUTOMATION_GUIDE.md)** | Automated Git & GitHub protocol: 1 Change = 1 Commit = 1 Push, conventional commit standards, and permission boundaries. |
+| **[../SETUP_GUIDE.md](../SETUP_GUIDE.md)** | Comprehensive developer setup guide: prerequisites, virtual environments, PostgreSQL migrations, and launching `main.py`. |
 
 ---
 
