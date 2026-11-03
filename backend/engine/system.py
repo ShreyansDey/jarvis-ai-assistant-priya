@@ -1,4 +1,7 @@
 import os
+from dotenv import load_dotenv
+load_dotenv()
+USER_NAME = os.getenv("USER_NAME", "Boss")
 import datetime
 import ctypes
 import subprocess
@@ -17,10 +20,10 @@ def get_battery_status() -> str:
         status = "plugged in and charging" if plugged else "running on battery"
 
         if percent <= 20 and not plugged:
-            return f"Warning Shreyans, your battery is at {percent} percent and running low. Please plug in your charger."
+            return f"Warning Boss, your battery is at {percent} percent and running low. Please plug in your charger."
         return f"Your battery is at {percent} percent, and currently {status}."
     except Exception:
-        return "Sorry Shreyans, I couldn't read the battery status right now."
+        return "Sorry Boss, I couldn't read the battery status right now."
 
 
 def get_system_performance() -> str:
@@ -51,9 +54,9 @@ def take_screenshot() -> str:
             img = ImageGrab.grab()
 
         img.save(filepath)
-        return "Screenshot captured and saved to your screenshots folder, Shreyans."
+        return "Screenshot captured and saved to your screenshots folder, Boss."
     except Exception as e:
-        return f"Sorry Shreyans, I was unable to capture the screenshot right now."
+        return f"Sorry Boss, I was unable to capture the screenshot right now."
 
 
 
@@ -75,7 +78,7 @@ def set_volume_percentage(percent: int) -> str:
         speakers.EndpointVolume.SetMasterVolumeLevelScalar(percent / 100.0, None)
         return f"Volume set to {percent} percent."
     except Exception as e:
-        return f"Sorry Shreyans, I couldn't set the volume: {e}"
+        return f"Sorry Boss, I couldn't set the volume: {e}"
 
 
 def volume_up(steps=5) -> str:
@@ -156,7 +159,7 @@ def minimize_all_windows() -> str:
         ctypes.windll.user32.keybd_event(0x5B, 0, 2, 0)
         return "Minimizing all windows."
     except Exception:
-        return "Sorry Shreyans, I couldn't minimize the windows."
+        return "Sorry Boss, I couldn't minimize the windows."
 
 
 def get_active_window_title() -> str:
@@ -199,7 +202,7 @@ def get_top_processes(limit: int = 3) -> str:
         top = procs[:limit]
 
         if not top:
-            return "Your system memory is running clear, Shreyans."
+            return "Your system memory is running clear, Boss."
 
         summaries = []
         for name, mb in top:
@@ -258,7 +261,7 @@ FILE_CATEGORIES = {
 def organize_downloads() -> str:
     """Automatically categorizes and organizes files in the user's Downloads folder."""
     if not os.path.exists(DOWNLOADS_DIR):
-        return "I couldn't locate your Downloads folder, Shreyans."
+        return "I couldn't locate your Downloads folder, Boss."
 
     moved_count = 0
     categories_used = set()
@@ -291,18 +294,20 @@ def organize_downloads() -> str:
                 categories_used.add(target_folder)
 
         if moved_count == 0:
-            return "Your Downloads folder is already clean and organized, Shreyans!"
+            return "Your Downloads folder is already clean and organized, Boss!"
 
         cats_str = ", ".join(sorted(categories_used))
         return f"Done! I organized {moved_count} files in your Downloads folder into {cats_str}."
 
     except Exception as e:
-        return f"Sorry Shreyans, encountered an issue organizing downloads: {e}"
+        return f"Sorry Boss, encountered an issue organizing downloads: {e}"
 
 
-def search_files(query: str, search_root: str = r"D:\Shaan", max_results: int = 5) -> str:
+def search_files(query: str, search_root: str = None, max_results: int = 5) -> str:
     """Searches for files matching a query across specified directories."""
     clean_query = query.lower().strip()
+    default_root = os.getenv("WORKSPACE_DIR", os.path.expanduser("~"))
+    search_root = search_root or default_root
     if not os.path.exists(search_root):
         search_root = os.path.expanduser("~")
 
@@ -321,7 +326,7 @@ def search_files(query: str, search_root: str = r"D:\Shaan", max_results: int = 
                 break
 
         if not matches:
-            return f"I searched in your directory, but couldn't find any files matching '{query}', Shreyans."
+            return f"I searched in your directory, but couldn't find any files matching '{query}', Boss."
 
         file_names = [os.path.basename(m) for m in matches]
         result_speech = ", ".join(file_names)
