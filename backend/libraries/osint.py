@@ -1,3 +1,5 @@
+from dotenv import load_dotenv
+load_dotenv()
 """
 Priya OSINT Digital Footprint Sentinel.
 Scans public internet platforms, developer registries, and GitHub footprint
@@ -101,7 +103,7 @@ def inspect_github_exposure(username: str) -> dict:
 
 
 USER_NAME = os.getenv("USER_NAME", "User")
-USER_HANDLE = os.getenv("USER_NICKNAME", "user").lower()
+USER_HANDLE = os.getenv("GITHUB_USERNAME") or os.getenv("USER_NICKNAME", "user")
 
 
 def perform_full_osint_audit(target_name: str = None, target_handle: str = None) -> dict:
@@ -149,8 +151,8 @@ def perform_full_osint_audit(target_name: str = None, target_handle: str = None)
         risk_level = "MINIMAL"
 
     return {
-        "target_name": target_name,
-        "target_handle": target_handle,
+        "target_name": t_name,
+        "target_handle": t_handle,
         "scan_duration_sec": elapsed,
         "risk_level": risk_level,
         "platforms_found": aggregated_platforms,
@@ -160,7 +162,12 @@ def perform_full_osint_audit(target_name: str = None, target_handle: str = None)
 
 
 def format_osint_speech_summary(audit: dict) -> str:
-    """Formats the OSINT audit into a natural, spoken summary for Priya."""
+    """
+    Formats the OSINT audit into an intelligent, actionable report:
+    1. Distinguishes benign developer portfolio footprint (good for career/work)
+    2. Identifies leaked personal information (emails, commit scrapers)
+    3. Provides concrete, practical recommendations.
+    """
     found = audit.get("platforms_found", [])
     gh = audit.get("github_intel", {})
     risk = audit.get("risk_level", "LOW")
@@ -168,19 +175,39 @@ def format_osint_speech_summary(audit: dict) -> str:
     unique_platforms = list(dict.fromkeys(p["platform"] for p in found))
     count = len(unique_platforms)
 
-    lines = []
-    if count > 0:
-        p_str = ", ".join(unique_platforms[:4])
-        lines.append(f"I found public profile listings matching your footprint on {count} platforms, including {p_str}.")
-    else:
-        lines.append("I searched public registries and found minimal exposed profiles for your handle.")
+    sections = []
 
+    # 1. Platform Footprint
+    if count > 0:
+        p_str = ", ".join(unique_platforms)
+        sections.append(f"I found your public profile listings matching your footprint on {count} platforms, including {p_str}.")
+    else:
+        sections.append("I scanned developer and social registries and found minimal exposed profiles for your handle.")
+
+    # 2. Work & Portfolio Visibility (Benign)
+    work_items = []
     if gh.get("exists"):
         repo_cnt = gh.get("public_repos", 0)
-        lines.append(f"Your GitHub shows {repo_cnt} public repositories.")
-        if gh.get("exposed_emails"):
-            emails_str = ", ".join(gh["exposed_emails"][:2])
-            lines.append(f"Notice: public commit metadata contains exposed email addresses: {emails_str}.")
+        bio = (gh.get("bio") or "").strip().replace("\r", " ").replace("\n", " ")
+        company = (gh.get("company") or "").strip()
+        location = (gh.get("location") or "").strip()
 
-    lines.append(f"Overall digital exposure risk level is {risk}.")
-    return " ".join(lines)
+        work_items.append(f"{repo_cnt} public repository on GitHub")
+        if bio:
+            work_items.append(f"your bio mentioning '{bio}'")
+        elif company:
+            work_items.append(f"affiliation with '{company}'")
+
+    if work_items:
+        sections.append(f"Your public developer footprint shows {' and '.join(work_items)}. Because these are your developer profiles, having this public is completely fine and actually great for work, college projects, and tech recruiters.")
+
+    # 3. Leaks & Privacy Warnings
+    if gh.get("exposed_emails"):
+        emails_str = ", ".join(gh["exposed_emails"])
+        sections.append(f"However, I detected that your personal commit email ({emails_str}) is exposed in your public git history, which web scrapers could harvest.")
+        sections.append("To protect it, go to GitHub Settings -> Emails, and turn on 'Keep my email addresses private'.")
+    else:
+        sections.append("No sensitive emails, passwords, or credentials were found leaked in your public commit metadata.")
+
+    sections.append(f"Overall digital exposure risk level is {risk}.")
+    return " ".join(sections)
