@@ -1,5 +1,3 @@
-import os
-USER_NAME = os.getenv("USER_NAME", "Boss")
 """
 Priya Persistent Memory & Emotional Intelligence Engine (PostgreSQL)
 Implements the 4-tier memory hierarchy from docs/05_MEMORY_AND_DATABASE_SCHEMA.md
@@ -12,6 +10,7 @@ from typing import List, Dict, Optional
 from dotenv import load_dotenv
 
 load_dotenv()
+USER_NAME = os.getenv("USER_NAME", "Boss")
 
 # PostgreSQL Configuration
 PG_HOST = os.getenv("POSTGRES_HOST", "localhost")
