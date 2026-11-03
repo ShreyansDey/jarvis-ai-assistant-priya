@@ -1,4 +1,3 @@
-USER_NAME = os.getenv("USER_NAME", "Boss")
 import os
 import re
 import json
@@ -9,6 +8,7 @@ from dotenv import load_dotenv
 load_dotenv()
 GEMINI_API_KEY = os.getenv("GEMINI_API_KEY")
 GROQ_API_KEY = os.getenv("GROQ_API_KEY")
+USER_NAME = os.getenv("USER_NAME", "Boss")
 
 
 def call_groq_llm(system_prompt: str, user_prompt: str, json_mode: bool = False, max_tokens: int = 300) -> str | None:
