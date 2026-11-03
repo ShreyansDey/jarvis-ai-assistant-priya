@@ -15,8 +15,13 @@ from engine.apis import (
 load_dotenv()
 GEMINI_API_KEY = os.getenv("GEMINI_API_KEY")
 
-ANTIGRAVITY_PATH = r"C:\Users\shrey\AppData\Local\Programs\Antigravity IDE\Antigravity IDE.exe"
-BASE_DIR = r"D:\Shaan"
+USER_NAME = os.getenv("USER_NAME", "Boss")
+ANTIGRAVITY_PATH = os.getenv(
+    "ANTIGRAVITY_PATH",
+    os.path.expandvars(r"%LOCALAPPDATA%\Programs\Antigravity IDE\Antigravity IDE.exe")
+)
+DEFAULT_WORKSPACE = os.getenv("WORKSPACE_DIR", os.path.join(os.path.expanduser("~"), "Projects"))
+BASE_DIR = DEFAULT_WORKSPACE
 
 # In-memory conversational state
 session = {
@@ -121,7 +126,7 @@ def build_and_run_project(user_reply: str) -> str:
     default_lang = session["detected_language"]
 
     system_instruction = (
-        "You are an elite Senior Software Architect AI for Shreyans Dey.\n"
+        "You are an elite Senior Software Architect AI for {USER_NAME}.\n"
         "Your task is to scaffold, design, and write a complete, working software project.\n\n"
         f"The root projects directory on Windows is: {BASE_DIR}\n"
         f"By default, organize by language under {BASE_DIR}\\{default_lang}\\, "
@@ -158,7 +163,7 @@ def build_and_run_project(user_reply: str) -> str:
         response = requests.post(url, json=payload, timeout=30)
         if response.status_code != 200:
             session["is_awaiting_details"] = False
-            return "Sorry Shreyans, I had trouble connecting to my architecture engine."
+            return f"Sorry {USER_NAME}, I had trouble connecting to my architecture engine."
 
         result_text = response.json()["candidates"][0]["content"]["parts"][0]["text"]
         data = json.loads(result_text)
@@ -178,7 +183,11 @@ def build_and_run_project(user_reply: str) -> str:
             rel_path = f.get("relative_path")
             content = f.get("content", "")
             if rel_path:
-                full_path = os.path.join(target_dir, rel_path)
+                full_path = os.path.abspath(os.path.join(target_dir, rel_path))
+                # Security Guardrail: Prevent directory traversal outside target_dir
+                if not full_path.startswith(os.path.abspath(target_dir)):
+                    print(f"[Security Notice]: Blocked path traversal attempt: {rel_path}")
+                    continue
                 os.makedirs(os.path.dirname(full_path), exist_ok=True)
                 with open(full_path, "w", encoding="utf-8") as out_file:
                     out_file.write(content)
