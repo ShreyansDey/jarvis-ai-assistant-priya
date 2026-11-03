@@ -1,3 +1,7 @@
+import os
+from dotenv import load_dotenv
+load_dotenv()
+USER_NAME = os.getenv("USER_NAME", "Boss")
 """
 Priya Proactive Companion Engine.
 Provides human-like autonomous companionship:
@@ -168,7 +172,7 @@ def diagnose_code_or_syntax_error(query: str = "") -> str:
         try:
             from engine.apis import ask_gemini
             prompt = (
-                f"You are Priya, a sharp AI coding assistant for Shreyans. "
+                f"You are Priya, a sharp AI coding assistant for {USER_NAME}. "
                 f"Analyze this code or error snippet:\n\"\"\"{query}\"\"\"\n"
                 f"Identify the exact error or bug, the line/symbol causing it, and give a 1-2 sentence spoken fix."
             )
@@ -189,7 +193,7 @@ def diagnose_code_or_syntax_error(query: str = "") -> str:
             if is_error_or_code:
                 from engine.apis import ask_gemini
                 prompt = (
-                    f"You are Priya, an expert and witty AI coding assistant for Shreyans (Boss). "
+                    f"You are Priya, an expert and witty AI coding assistant for {USER_NAME}. "
                     f"He copied this code, terminal error, or database snippet to his clipboard:\n"
                     f"\"\"\"\n{clip_text[:2500]}\n\"\"\"\n"
                     f"Task: Identify the exact error or issue, explain what caused it, and give the straightforward fix in 1-2 friendly spoken sentences. Be direct and clear."
@@ -381,7 +385,7 @@ def agentic_fix_code(command: str = "") -> str:
         ])
         if is_code:
             prompt = (
-                f"You are Priya, an expert coding assistant for Shreyans. "
+                f"You are Priya, an expert coding assistant for {USER_NAME}. "
                 f"Here is a broken code snippet or error copied from his screen:\n"
                 f"\"\"\"\n{clip_text[:3000]}\n\"\"\"\n"
                 f"Task: Fix the bug or syntax error completely. Output ONLY the working, corrected code replacement. "
