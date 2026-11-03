@@ -99,20 +99,25 @@ def inspect_github_exposure(username: str) -> dict:
     return info
 
 
-def perform_full_osint_audit(target_name: str = "Shreyans Dey", target_handle: str = "shreyans") -> dict:
+USER_NAME = os.getenv("USER_NAME", "User")
+USER_HANDLE = os.getenv("USER_NICKNAME", "user").lower()
+
+
+def perform_full_osint_audit(target_name: str = None, target_handle: str = None) -> dict:
     """
     Executes a complete OSINT audit:
     1. Scans common developer handles derived from name and handle.
     2. Inspects GitHub for exposed commit emails, bio, and company.
     3. Synthesizes a structured report with risk analysis.
     """
+    t_name = target_name or USER_NAME
+    t_handle = target_handle or USER_HANDLE
     start_time = time.time()
     handles_to_test = list({
-        target_handle.lower(),
-        target_name.lower().replace(" ", ""),
-        target_name.lower().replace(" ", "_"),
-        target_name.lower().replace(" ", "-"),
-        "shreyansdey"
+        t_handle.lower(),
+        t_name.lower().replace(" ", ""),
+        t_name.lower().replace(" ", "_"),
+        t_name.lower().replace(" ", "-"),
     })
 
     aggregated_platforms = []
