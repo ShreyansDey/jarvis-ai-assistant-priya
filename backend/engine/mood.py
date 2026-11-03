@@ -1,3 +1,5 @@
+import os
+USER_NAME = os.getenv("USER_NAME", "Boss")
 """
 Priya Dynamic Emotional State Machine
 Manages moods, affection, patience, and behavioral prompts in PostgreSQL and memory.
@@ -130,7 +132,7 @@ def reset_mood_to_default():
 
 def process_interaction_mood(text: str):
     """
-    Dynamically adjusts Priya's patience and affection based on what Shreyans says:
+    Dynamically adjusts Priya's patience and affection based on what the user says:
     - Nagging, rude remarks, or trolling drops patience immediately (can trigger feisty_annoyed).
     - Repetitive wake word calling drops patience.
     - Appreciation, sweetness, apologizing, or thanking restores patience and increases affection.
@@ -149,7 +151,7 @@ def process_interaction_mood(text: str):
             delta_affection=-12, 
             delta_patience=-25, 
             new_mood="feisty_annoyed", 
-            reason="Shreyans was being rude or testing her patience!"
+            reason=f"{USER_NAME} was being rude or testing her patience!"
         )
         return
 
@@ -160,7 +162,7 @@ def process_interaction_mood(text: str):
             delta_affection=15, 
             delta_patience=35, 
             new_mood="caring", 
-            reason="Shreyans apologized warmly."
+            reason=f"{USER_NAME} apologized warmly."
         )
         return
 
@@ -173,7 +175,7 @@ def process_interaction_mood(text: str):
         update_mood(
             delta_affection=12, 
             delta_patience=15, 
-            reason="Shreyans gave a sweet compliment or said thanks."
+            reason=f"{USER_NAME} gave a sweet compliment or said thanks."
         )
         return
 
