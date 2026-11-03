@@ -1,4 +1,6 @@
 import os
+from dotenv import load_dotenv
+load_dotenv()
 USER_NAME = os.getenv("USER_NAME", "Boss")
 """
 Priya Dynamic Emotional State Machine
