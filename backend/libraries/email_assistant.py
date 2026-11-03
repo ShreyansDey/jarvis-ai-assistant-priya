@@ -9,24 +9,49 @@ Supports commands like:
 
 import os
 import re
+import json
 import urllib.parse
 import webbrowser
 from typing import Dict, Tuple
 
-# Pre-defined contact nicknames for Shreyans (can be expanded dynamically from memory)
-COMMON_CONTACTS = {
-    "subham": "subham@gmail.com",
-    "shaan": "shreyansdey12@gmail.com",
-    "faceoff": "contact@faceoff.tech",
-    "college": "principal@vidyamandira.ac.in",
-    "professor": "cs.hod@vidyamandira.ac.in",
-}
+USER_NAME = os.getenv("USER_NAME", "Boss")
+
+
+def _load_contacts() -> Dict[str, str]:
+    """Loads contact mappings from git-ignored contacts.json or environment."""
+    contacts = {
+        "friend": "friend@example.com",
+        "colleague": "colleague@example.com",
+    }
+    # 1. Check root contacts.json (git-ignored)
+    project_root = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+    contacts_path = os.path.join(project_root, "contacts.json")
+    if os.path.exists(contacts_path):
+        try:
+            with open(contacts_path, "r", encoding="utf-8") as f:
+                contacts.update(json.load(f))
+        except Exception:
+            pass
+
+    # 2. Check CONTACTS_JSON environment variable
+    env_contacts = os.getenv("CONTACTS_JSON")
+    if env_contacts:
+        try:
+            contacts.update(json.loads(env_contacts))
+        except Exception:
+            pass
+
+    return contacts
+
+
+COMMON_CONTACTS = _load_contacts()
 
 
 def extract_email_components(command: str) -> Dict[str, str]:
     """Extracts recipient, subject, and body from natural language command."""
     clean = (command or "").strip()
-    
+    contacts = _load_contacts()
+
     # 1. Check for email address in text
     email_match = re.search(r'[\w\.-]+@[\w\.-]+\.\w+', clean)
     recipient_email = email_match.group(0) if email_match else ""
@@ -38,10 +63,10 @@ def extract_email_components(command: str) -> Dict[str, str]:
         candidate = recip_match.group(2).lower()
         if candidate not in ["someone", "him", "her", "them", "an", "the", "my"]:
             recipient_name = candidate
-            recipient_email = COMMON_CONTACTS.get(candidate, f"{candidate}@gmail.com")
+            recipient_email = contacts.get(candidate, f"{candidate}@gmail.com")
 
     # Extract subject
-    subject = "Quick Note from Shreyans"
+    subject = f"Quick Note from {USER_NAME}"
     subj_match = re.search(r'\b(subject|about|regarding)\s+([^,\n\.]+?)(?=\s+(saying|that|with|body|$))', clean, re.IGNORECASE)
     if subj_match:
         subject = subj_match.group(2).strip().capitalize()
@@ -58,7 +83,7 @@ def extract_email_components(command: str) -> Dict[str, str]:
             body = re.sub(r'^(about|regarding)\s+[^,\n]+', '', after, flags=re.IGNORECASE).strip()
 
     if not body:
-        body = "Hi, writing to connect regarding our recent discussion. Best regards, Shreyans."
+        body = f"Hi, writing to connect regarding our recent discussion. Best regards, {USER_NAME}."
 
     return {
         "recipient": recipient_email or recipient_name or "",
@@ -85,7 +110,7 @@ def compose_email(command: str) -> str:
     # Construct Gmail Web compose link
     encoded_to = urllib.parse.quote(recipient)
     encoded_su = urllib.parse.quote(subject)
-    encoded_body = urllib.parse.quote(f"{body}\n\n— Sent via Priya AI Assistant")
+    encoded_body = urllib.parse.quote(f"{body}\n\n— Sent via Priya AI Assistant for {USER_NAME}")
     gmail_url = f"https://mail.google.com/mail/?view=cm&fs=1&to={encoded_to}&su={encoded_su}&body={encoded_body}"
 
     # Also support mailto fallback
@@ -97,10 +122,9 @@ def compose_email(command: str) -> str:
             f"Drafted your email to {display_name} with the subject '{subject}' in Gmail. "
             "I opened it up on your screen so you can review and hit Send!"
         )
-    except Exception as e:
+    except Exception:
         try:
             webbrowser.open(mailto_url)
             return f"Opened your default email client to mail {display_name}."
         except Exception:
             return f"I prepared the email to {display_name}, but couldn't open the browser."
-
