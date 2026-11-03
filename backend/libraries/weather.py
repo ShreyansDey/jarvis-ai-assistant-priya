@@ -2,11 +2,16 @@
 Weather client service using Open-Meteo REST API.
 Does not require any third-party API keys.
 """
+import os
 import requests
+from dotenv import load_dotenv
 
+load_dotenv()
+DEFAULT_CITY = os.getenv("DEFAULT_CITY", "Kolkata")
 
-def get_weather(city: str = "Kolkata") -> str:
+def get_weather(city: str = None) -> str:
     """Fetches live temperature and humidity for any city worldwide."""
+    city = city or DEFAULT_CITY
     try:
         # 1. Convert City Name to Coordinates (Latitude & Longitude)
         geo_url = f"https://geocoding-api.open-meteo.com/v1/search?name={city}&count=1"
@@ -33,4 +38,3 @@ def get_weather(city: str = "Kolkata") -> str:
 
     except Exception:
         return "Sorry, I am having trouble connecting to the weather service right now."
-
