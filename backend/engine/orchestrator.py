@@ -71,14 +71,17 @@ def start_priya():
     except Exception as e:
         print(f"Proactive companion startup notice: {e}")
 
-    # 3. Greet user
-    _notify("speaking", f"Initialising {name}...")
-    speak(f"Initialising {name}...")
+    # 3. Greet user dynamically based on time-of-day and persona
+    greeting = get_active_greeting(is_startup=True)
+    _notify("speaking", greeting)
+    speak(greeting)
     _notify("idle", f"Standing by. Say 'Hey {name}' to speak.")
 
     r = sr.Recognizer()
+    r.energy_threshold = 350
     r.dynamic_energy_threshold = True
     r.dynamic_energy_adjustment_damping = 0.15
+    r.dynamic_energy_ratio = 1.5
     r.non_speaking_duration = 0.35
     try:
         with get_microphone() as source:
@@ -94,6 +97,10 @@ def start_priya():
         if is_speaking():
             time.sleep(0.2)
             continue
+
+        # Clamp energy threshold so loud speaker playback doesn't make Priya deaf
+        if r.energy_threshold > 1000:
+            r.energy_threshold = 380
 
         with get_microphone() as source:
             if not _is_engine_awake:
@@ -134,8 +141,14 @@ def start_priya():
                 _printed_state = "processing"
                 _notify("thinking", f'Heard: "{text}"', {"heard": text, "from_terminal": True})
 
-                # 1. Standby / Sleep commands from user
-                if any(w in text for w in ["that's all", "thank you", "thanks", "go to sleep", "sleep", "standby", "dismiss"]):
+                # 1. Standby / Sleep commands from user (strict intent matching so questions about sleep aren't swallowed)
+                standby_intents = ["that's all", "that is all", "thank you", "thanks", "go to sleep", "sleep", "standby", "dismiss", "sleep now", "good night"]
+                text_clean = text.strip(' ,.!?')
+                is_standby_cmd = (
+                    text_clean in standby_intents or
+                    any(text_clean == f"{w} priya" or text_clean == f"{w} priyansh" or text_clean == f"priya {w}" or text_clean == f"priyansh {w}" for w in standby_intents)
+                )
+                if is_standby_cmd:
                     speak("Going on standby. Call me if you need me!")
                     set_engine_awake(False)
                     continue
@@ -173,8 +186,12 @@ def start_priya():
                     set_engine_awake(True)
                     continue
 
-                # 3. Explicit Assistant Shutdown (Will not trigger on 'stop music')
-                if any(w in text for w in ["exit assistant", "quit assistant", "shut down", "shutdown", "go offline", "goodbye priya", "turn off"]):
+                # 3. Explicit Assistant Shutdown (Will not trigger on 'turn off proactive/music/light')
+                if any(w in text for w in [
+                    "exit assistant", "quit assistant", "shut down assistant", "shutdown assistant",
+                    "shut down", "shutdown", "go offline", "goodbye priya", "goodbye priyansh",
+                    "turn off assistant", "turn off the assistant", "system exit"
+                ]):
                     speak("Goodbye! Going offline.")
                     sys.exit(0)
 
