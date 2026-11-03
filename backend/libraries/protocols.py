@@ -23,7 +23,7 @@ def execute_deep_focus() -> str:
     # 1. Close distracting apps if running
     for dist in ["whatsapp", "discord"]:
         try:
-            subprocess.run(f"taskkill /f /im {dist}.exe", shell=True, capture_output=True)
+            subprocess.run(["taskkill", "/f", "/im", f"{dist}.exe"], capture_output=True)
         except Exception:
             pass
 
