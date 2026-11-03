@@ -94,6 +94,15 @@ def handle_open_command(command: str) -> bool:
             webbrowser.open(url)
             return True
 
+    # 3. Dynamic Fallback: Automatically deduce domain or open website
+    query = re.sub(r"^(?:open|launch|start|go to)\s+", "", cmd_lower).strip()
+    clean_target = re.sub(r"[^a-zA-Z0-9_-]", "", query)
+    if clean_target and len(clean_target) > 2:
+        url = f"https://www.{clean_target}.com"
+        speak(f"Opening {query.title()} for you.")
+        webbrowser.open(url)
+        return True
+
     speak("Sorry, I don't know how to open that yet.")
     return False
 
@@ -145,13 +154,13 @@ def process_command(command: str):
         return
 
     # 1. Hardware & PC Diagnostics
-    if "battery" in command:
+    if (any(k in command for k in ["battery status", "battery percent", "battery percentage", "battery level", "battery charge", "check battery", "how much battery", "battery remaining", "battery life"]) or command.strip() in ["battery", "my battery", "pc battery", "laptop battery"]):
         speak(get_battery_status())
 
-    elif any(k in command for k in ["cpu", "performance", "ram", "memory", "system stats"]):
+    elif any(re.search(rf"\b{k}\b", command) for k in ["cpu", "performance", "ram", "memory", "system stats"]):
         speak(get_system_performance())
 
-    elif "screenshot" in command:
+    elif (any(k in command for k in ["take screenshot", "take a screenshot", "capture screenshot", "capture screen", "screenshot this", "screen shot", "snap screen"]) or command.strip() in ["screenshot", "take screenshot"]):
         speak(take_screenshot())
 
     elif "lock" in command and any(k in command for k in ["pc", "computer", "screen", "workstation"]):
@@ -213,17 +222,21 @@ def process_command(command: str):
         speak(execute_protocol(command))
 
     # 3. Close Applications
-    elif "close" in command and any(app in command for app in APPS):
+    elif any(verb in command for verb in ["close", "terminate", "kill app"]) and any(re.search(rf"\b{re.escape(app)}\b", command) for app in APPS):
         speak(close_application(command))
 
     # 3.5 User confirmation that an app was opened (e.g. "I have opened it in my desktop", "already opened", "opened it")
     elif any(k in command for k in [
         "have opened", "already opened", "opened it", "i opened", "opened on desktop",
-        "opened in my desktop", "opened in desktop", "opened whatsapp", "khol diya", "open kar diya"
+        "opened in my desktop", "opened in desktop", "opened whatsapp", "opened instagram",
+        "opened telegram", "khol diya", "open kar diya"
     ]):
-        speak("Awesome Boss! Inspecting your messages in ghost mode now...")
-        from libraries.ghost_notifications import announce_ghost_messages
-        speak(announce_ghost_messages("recent messages"))
+        from libraries.ghost_notifications import announce_ghost_messages, get_suggested_app
+        # Contextual Memory: Re-check the exact app the user was just discussing
+        target_app = get_suggested_app() or "whatsapp"
+        app_label = target_app.capitalize()
+        speak(f"Awesome Boss! Inspecting {app_label} in ghost mode now...")
+        speak(announce_ghost_messages(f"check {target_app}"))
 
     # 4. Opening apps & websites (imperative open or follow-up)
     elif any(verb in command for verb in ["open", "launch", "start"]):
@@ -251,8 +264,8 @@ def process_command(command: str):
     ]) or command.strip() in ["stop", "stop it", "stop that"]:
         stop_media()
 
-    elif "play" in command:
-        song_name = command.replace("play", "").strip()
+    elif re.search(r'^(?:play|stream)\b', command.strip()) or any(k in command for k in ["play song", "play music", "play track"]):
+        song_name = re.sub(r'^(?:play|stream)\s*(?:song|music|track)?\s*', '', command.strip(), flags=re.IGNORECASE).strip()
         stop_media()  # Stop any active song/video first so two songs never play at once!
         speak(play_youtube_direct(song_name))
 
@@ -353,13 +366,17 @@ def process_command(command: str):
         from engine.proactive_companion import diagnose_code_or_syntax_error
         speak(diagnose_code_or_syntax_error(command))
 
-    # 6.1 Confidential Ghost Mode Social Media & Message Reader (WhatsApp & Instagram)
+    # 6.1 Confidential Ghost Mode Social Media & Message Reader (WhatsApp, Instagram, Telegram, Discord)
     elif any(k in command for k in [
         "check message", "check messages", "read message", "read messages",
         "who messaged", "who texted", "any message", "any messages",
         "unread message", "unread messages", "whatsapp message", "whatsapp messages",
         "instagram message", "instagram messages", "insta message", "insta messages",
         "check whatsapp", "read whatsapp", "check instagram", "read instagram",
+        "for instagram", "on instagram", "for insta", "on insta", "check insta",
+        "for telegram", "on telegram", "check telegram", "telegram message",
+        "for discord", "on discord", "check discord", "discord message",
+        "for whatsapp", "on whatsapp",
         "ghost mode message", "ninja mode message", "who sent message", "who sent me",
         "whom i messaged", "who i messaged", "whom did i message", "who did i message",
         "whom i texted", "who i texted", "last person i messaged", "last person i texted",
@@ -397,8 +414,18 @@ def process_command(command: str):
             items = [f"{f['predicate'].replace('_', ' ')}: {f['object']}" for f in facts[:4]]
             speak(f"Here is what I remember about you: {', '.join(items)}.")
 
-    elif "hello" in command or "hey" in command:
-        speak("Hey! I'm listening.")
+    elif any(k in command for k in ["hello", "hey", "hi", "good morning", "good afternoon", "good evening"]):
+        clean_content = re.sub(
+            r'^(?:hey|hello|hi|good\s*(?:morning|afternoon|evening))\s*(?:priya|priyansh|there|boss)?\s*[,.:;!-]*\s*',
+            '',
+            command.strip(),
+            flags=re.IGNORECASE
+        ).strip()
+        if clean_content:
+            process_command(clean_content)
+        else:
+            from engine.persona_manager import get_active_greeting
+            speak(get_active_greeting(is_startup=False))
     elif "kemon acho" in command:
         speak("Ami bhalo achi! Apni kemon achen?")
     elif "tum kya kar rahe ho" in command:
@@ -414,8 +441,12 @@ def process_command(command: str):
         from libraries.osint import perform_full_osint_audit, format_osint_speech_summary
         from engine.background_tasks import dispatch_background_task
 
+        target_match = re.search(r'(?:for|of|on)\s+([a-zA-Z0-9_-]+)', command)
+        target_handle = target_match.group(1).strip() if target_match else (os.getenv("GITHUB_USERNAME") or os.getenv("USER_NICKNAME") or "ShreyansDey")
+        target_name = os.getenv("USER_NAME", "Shreyans")
+
         def _run_scan():
-            audit = perform_full_osint_audit(target_name=os.getenv("USER_NAME", "User"), target_handle="user")
+            audit = perform_full_osint_audit(target_name=target_name, target_handle=target_handle)
             return format_osint_speech_summary(audit)
 
         dispatch_background_task(
@@ -427,9 +458,9 @@ def process_command(command: str):
         )
 
     # 7. Weather check
-    elif "weather" in command:
+    elif (any(k in command for k in ["weather forecast", "check weather", "what is the weather", "what's the weather", "weather in", "weather of", "weather today", "how is the weather", "temperature in", "temperature of", "temperature today"]) or command.strip() in ["weather", "check weather"]):
         words = command.split()
-        city = "Kolkata"  # Default city
+        city = os.getenv("DEFAULT_CITY", "Kolkata")
         if "in" in words:
             city_index = words.index("in") + 1
             if city_index < len(words):
@@ -438,16 +469,7 @@ def process_command(command: str):
         report = get_weather(city)
         speak(report)
 
-    # 7.1 Word Definition & Vocabulary
-    elif any(k in command for k in ["meaning of", "define", "definition of", "what does"]):
-        match = re.search(r"(?:meaning of|define|definition of|what does)\s+([a-zA-Z]+)", command)
-        if match:
-            target_word = match.group(1)
-            speak(get_word_definition(target_word))
-        else:
-            speak("Which word would you like me to define?")
-
-    # 8. Complete Assistant Shutdown (Explicit phrases only)
+        # 8. Complete Assistant Shutdown (Explicit phrases only)
     elif any(w in command for w in [
         "exit assistant", "quit assistant", "shut down", "shutdown", 
         "go offline", "goodbye priya", "turn off assistant", "system exit"
@@ -486,7 +508,7 @@ def process_command(command: str):
         elif action == "create_project":
             speak(initiate_project_workflow(params.get("request", command)))
         elif action == "weather":
-            speak(get_weather(params.get("city", "Kolkata")))
+            speak(get_weather(params.get("city", os.getenv("DEFAULT_CITY", "Kolkata"))))
         elif action == "get_definition":
             speak(get_word_definition(params.get("word", "")))
         elif action == "explain_clipboard":
@@ -505,8 +527,13 @@ def process_command(command: str):
             from libraries.osint import perform_full_osint_audit, format_osint_speech_summary
             from engine.background_tasks import dispatch_background_task
 
+            target_param = params.get("target") or params.get("handle")
+            target_match = re.search(r'(?:for|of|on)\s+([a-zA-Z0-9_-]+)', command)
+            target_handle = target_param or (target_match.group(1).strip() if target_match else None) or os.getenv("GITHUB_USERNAME") or os.getenv("USER_NICKNAME") or "ShreyansDey"
+            target_name = os.getenv("USER_NAME", "Shreyans")
+
             def _run_scan():
-                audit = perform_full_osint_audit(target_name=os.getenv("USER_NAME", "User"), target_handle="user")
+                audit = perform_full_osint_audit(target_name=target_name, target_handle=target_handle)
                 return format_osint_speech_summary(audit)
 
             dispatch_background_task(
