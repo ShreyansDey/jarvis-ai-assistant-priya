@@ -109,17 +109,26 @@ AI_assistant/
    - `AZURE_SPEECH_KEY` & `AZURE_SPEECH_REGION` (optional, for Azure Neural TTS)
 
 ### Installation & Launch
-```bash
+> [!TIP]
+> For the comprehensive step-by-step installation, PostgreSQL setup, and troubleshooting guide, please refer to **[SETUP_GUIDE.md](SETUP_GUIDE.md)**.
+
+```powershell
 # 1. Activate virtual environment
 .venv\Scripts\activate
 
 # 2. Install dependencies
 pip install -r requirements.txt
 
-# 3. Launch Unified Assistant & Web HUD
-python backend/server.py
+# 3. Create .env configuration from template
+copy .env.example .env
+
+# 4. Run PostgreSQL migrations
+python backend/migrations/run_migrations.py
+
+# 5. Launch Unified Assistant & Cybernetic Web HUD
+python main.py
 ```
-Open **`http://localhost:8000`** in any browser to access the Priya Cybernetic HUD.
+Priya will automatically start the background server, open **`http://localhost:8000`** in your default browser, and engage the voice engine in your terminal.
 
 ---
 
