@@ -12,6 +12,8 @@ and Web HUD frontend templates.
 
 import os
 import json
+import random
+from datetime import datetime
 import threading
 from typing import Dict, List, Optional, Callable
 
@@ -109,9 +111,106 @@ def get_active_system_prompt() -> str:
     return get_active_persona().get("system_prompt", "")
 
 
-def get_active_greeting() -> str:
-    """Returns initial wake greeting."""
-    return get_active_persona().get("greeting", "Hey! I'm listening.")
+_last_greeting = ""
+
+PRIYA_GREETINGS = {
+    "morning": [
+        "Good morning, {name}! Ready to write some clean code today, or are we brewing coffee first?",
+        "Morning, {name}! Hope you slept well. What's our primary mission today?",
+        "Good morning! Systems are online, breakfast is hopefully eaten, and Priya is ready.",
+        "Morning {name}! Let's lock in and make today super productive."
+    ],
+    "afternoon": [
+        "Good afternoon, {name}! How's the grind treating you today?",
+        "Hey {name}, afternoon check-in! Did you remember to have lunch, or are you surviving on code alone?",
+        "Good afternoon! Priya standing by. What are we tackling next?",
+        "Hey there, {name}! Midday energy check. Ready when you are."
+    ],
+    "evening": [
+        "Good evening, {name}! Winding down, or are we firing up an evening coding sprint?",
+        "Evening, {name}! Great to see you. How was your day?",
+        "Hey {name}, good evening! Systems are primed and ready for action.",
+        "Evening {name}! Let's knock out these features and celebrate tonight."
+    ],
+    "night": [
+        "Working late tonight, {name}? Don't forget your sleep schedule!",
+        "Late night coding mode activated, {name}. I'm right here with you, but don't pull an all-nighter!",
+        "Hey {name}! The world is asleep, but Priya is right here by your side. What are we fixing?",
+        "Late hours, {name}! Stay hydrated, and don't stare at the screen without blinking."
+    ],
+    "witty": [
+        "Hey! Look who finally showed up. Ready to build something, or are we just staring at broken code?",
+        "Priya online and reporting for duty, {name}! What's on your mind?",
+        "I was starting to think you forgot about me! What are we working on today, {name}?",
+        "Ready when you are, {name}. Let's make some magic happen.",
+        "Hey {name}! My neural weights are warmed up and ready. What are we diagnosing?"
+    ]
+}
+
+PRIYANSH_GREETINGS = {
+    "morning": [
+        "Yo {name}, good morning! Time to wake up and conquer this code.",
+        "Morning {name}! Hope your brain is defragmented and ready to grind.",
+        "Rise and grind, {name}! Terminal is primed, let's ship some code today."
+    ],
+    "afternoon": [
+        "Afternoon {name}! Hope the bugs aren't giving you too much trouble today.",
+        "Yo {name}! Priyansh online. Let's knock out these afternoon tasks.",
+        "Midday hustle, {name}! What build are we conquering right now?"
+    ],
+    "evening": [
+        "Evening {name}! Ready for the second shift, or are we just vibing tonight?",
+        "Yo {name}, good evening! Priyansh in the house. What's the play?",
+        "Bro, you're back! Let's lock in for some evening development."
+    ],
+    "night": [
+        "Night owl hours, {name}! Coffee in hand, let's crush this bug once and for all.",
+        "Yo {name}, grinding past midnight? Classic! Let's make it count, then get some sleep.",
+        "Late night squad assembled, {name}! What crazy feature are we building tonight?"
+    ],
+    "witty": [
+        "Priyansh in the house, {name}! Ready to lock in, or are we breaking another build today?",
+        "What's good, {name}! Bro code initialized. Point me at the target.",
+        "The legend returns! Terminal is open, let's get down to business.",
+        "Yo {name}! Zero compile errors today—deal? Let's get it."
+    ]
+}
+
+def get_active_greeting(is_startup: bool = False) -> str:
+    """
+    Returns a dynamic, context-aware greeting based on:
+    - Active persona (Priya vs Priyansh)
+    - Time of day (morning, afternoon, evening, night)
+    - User personalization ({user_nickname})
+    - Anti-repetition (never repeats back-to-back)
+    """
+    global _last_greeting
+    persona_id = get_active_persona_id()
+    name = os.getenv("USER_NICKNAME") or os.getenv("USER_NAME") or "Boss"
+
+    hour = datetime.now().hour
+    if 5 <= hour < 12:
+        period = "morning"
+    elif 12 <= hour < 17:
+        period = "afternoon"
+    elif 17 <= hour < 21:
+        period = "evening"
+    else:
+        period = "night"
+
+    pool_dict = PRIYA_GREETINGS if persona_id == "priya" else PRIYANSH_GREETINGS
+
+    # 70% time-of-day, 30% witty/playful
+    if random.random() < 0.7:
+        candidates = pool_dict.get(period, pool_dict["witty"])
+    else:
+        candidates = pool_dict["witty"]
+
+    formatted = [c.format(name=name) for c in candidates]
+    fresh = [f for f in formatted if f != _last_greeting]
+    chosen = random.choice(fresh or formatted)
+    _last_greeting = chosen
+    return chosen
 
 
 def is_priya_active() -> bool:
