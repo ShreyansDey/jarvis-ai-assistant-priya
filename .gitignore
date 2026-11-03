@@ -14,12 +14,19 @@ models/
 *.mp3
 *.wav
 
-# Screenshots
+# Screenshots & Undo Snapshots
 screenshots/
+.priya_undo/
+*.log
+
+# Contacts & Private Profiles
+contacts.json
+backend/scripts/
 
 # Temporary helper scripts
 scripts/
 push_all_commits.py
+scripts_git_push*.py
 
 # IDE configuration
 .vscode/
