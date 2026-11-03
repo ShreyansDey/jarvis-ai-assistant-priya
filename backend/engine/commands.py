@@ -282,12 +282,12 @@ def process_command(command: str):
 
     elif any(k in command for k in ["sorry", "i am sorry", "i'm sorry", "man jao", "gussa mat karo", "don't be mad", "don't be angry", "forgive me"]):
         from engine.mood import update_mood
-        update_mood(delta_affection=15, delta_patience=40, new_mood="caring", reason="Shreyans apologized warmly.")
+        update_mood(delta_affection=15, delta_patience=40, new_mood="caring", reason="User apologized warmly.")
         speak("Alright, I forgive you! Just don't make me worry so much next time, deal?")
 
     elif any(k in command for k in ["you are cute", "you are beautiful", "love you", "i like you", "you are amazing", "you are the best", "flirt with me", "tareef karo"]):
         from engine.mood import update_mood
-        update_mood(delta_affection=25, delta_patience=20, new_mood="flirty", reason="Shreyans gave a sweet compliment.")
+        update_mood(delta_affection=25, delta_patience=20, new_mood="flirty", reason="User gave a sweet compliment.")
         speak("Keep talking like that and I might just get completely distracted from your code.")
 
     # 6. Proactive Mode & Syntax Sentinel Toggles
@@ -389,7 +389,7 @@ def process_command(command: str):
         speak(start_curious_conversation())
 
     elif any(k in command for k in ["what do you know about me", "what do you remember", "tell me what you know", "my profile"]):
-        facts = recall_memories("Shreyans")
+        facts = recall_memories()
         if not facts:
             speak("I don't have many stored facts about you yet. Tell me what you love or how you like to work!")
         else:
@@ -414,7 +414,7 @@ def process_command(command: str):
         from engine.background_tasks import dispatch_background_task
 
         def _run_scan():
-            audit = perform_full_osint_audit(target_name="Shreyans Dey", target_handle="shreyans")
+            audit = perform_full_osint_audit(target_name=os.getenv("USER_NAME", "User"), target_handle="user")
             return format_osint_speech_summary(audit)
 
         dispatch_background_task(
@@ -505,7 +505,7 @@ def process_command(command: str):
             from engine.background_tasks import dispatch_background_task
 
             def _run_scan():
-                audit = perform_full_osint_audit(target_name="Shreyans Dey", target_handle="shreyans")
+                audit = perform_full_osint_audit(target_name=os.getenv("USER_NAME", "User"), target_handle="user")
                 return format_osint_speech_summary(audit)
 
             dispatch_background_task(
