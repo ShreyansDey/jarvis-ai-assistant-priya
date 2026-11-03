@@ -1,3 +1,4 @@
+USER_NAME = os.getenv("USER_NAME", "Boss")
 import os
 import re
 import json
@@ -65,7 +66,7 @@ def explain_clipboard_content(clipboard_text: str) -> str:
         return f"On your clipboard you have: {preview}."
 
     snippet = text[:1500]
-    prompt = f"""You are Priya, a sharp and helpful desktop AI companion for Shreyans.
+    prompt = f"""You are Priya, a sharp and helpful desktop AI companion for {USER_NAME}.
 He copied this text, code, or error to his Windows clipboard:
 \"\"\"
 {snippet}
@@ -103,7 +104,7 @@ STRICT GUIDELINES:
 
 def auto_extract_and_remember_facts(user_text: str):
     """Uses Gemini in the background to detect personal facts, preferences,
-    habits, or project details mentioned by Shreyans, and saves them to PostgreSQL."""
+    habits, or project details mentioned by Boss, and saves them to PostgreSQL."""
     if not GEMINI_API_KEY:
         return
 
@@ -115,9 +116,9 @@ def auto_extract_and_remember_facts(user_text: str):
 
     url = f"https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key={GEMINI_API_KEY}"
     prompt = f"""You are an episodic memory extractor for Priya AI Assistant.
-Shreyans said: "{user_text}"
+{USER_NAME} said: "{user_text}"
 
-Does this sentence reveal any personal fact, favorite thing, preference, habit, emotion, or project detail about Shreyans?
+Does this sentence reveal any personal fact, favorite thing, preference, habit, emotion, or project detail about {USER_NAME}?
 If YES, return a JSON object conforming strictly to:
 {{
   "has_fact": true,
@@ -143,14 +144,14 @@ If NO personal fact is revealed (e.g. generic questions or commands like 'open c
                     pred = item.get("predicate", "detail")
                     obj = item.get("object", "")
                     if pred and obj:
-                        remember_fact(category=cat, predicate=pred, obj=obj, subject="Shreyans")
+                        remember_fact(category=cat, predicate=pred, obj=obj, subject=USER_NAME)
                         print(f"🧠 [Memory Learned in PostgreSQL]: {pred} -> {obj}")
     except Exception:
         pass
 
 
 def start_curious_conversation() -> str:
-    """Generates a spontaneous, curious question to get to know Shreyans better based on memory."""
+    """Generates a spontaneous, curious question to get to know {USER_NAME} better based on memory."""
     if not GEMINI_API_KEY:
         return "I'm right here! What's on your mind today?"
 
@@ -159,10 +160,10 @@ def start_curious_conversation() -> str:
     memory_context = get_memory_context_string()
     url = f"https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key={GEMINI_API_KEY}"
 
-    prompt = f"""You are Priya, a warm and curious AI companion for Shreyans.
+    prompt = f"""You are Priya, a warm and curious AI companion for Boss.
 {memory_context}
 
-Ask Shreyans ONE natural, intriguing question to get to know him better.
+Ask Boss ONE natural, intriguing question to get to know him better.
 Ask about his favorite food, what he enjoys outside coding, what music helps him focus, or his dream projects.
 Keep it under 20 words, charming, warm, and natural for speech. Speak directly without overusing his name. No markdown or emojis."""
 
@@ -213,9 +214,9 @@ GUIDELINES:
 1. Keep answers short, conversational, and natural (1 to 2 sentences max). Output will be spoken aloud.
 2. Do NOT use any markdown formatting, asterisks, bullet points, or emojis.
 3. Active Curiosity: Whenever appropriate, ask natural, thoughtful follow-up questions to learn about his routines, passions, and thoughts.
-4. CRITICAL HUMAN RULE: Real humans almost NEVER say each other's name in regular conversation. Do NOT repeatedly say 'Shreyans' or 'Sir'. Speak directly, casually, and naturally without naming him in every sentence.
+4. CRITICAL HUMAN RULE: Real humans almost NEVER say each other's name in regular conversation. Do NOT repeatedly say their name or 'Sir'. Speak directly, casually, and naturally without naming him in every sentence.
 
-WHAT YOU REMEMBER ABOUT SHREYANS:
+WHAT YOU REMEMBER ABOUT BOSS:
 {memory_context}
 
 YOUR CURRENT EMOTIONAL STATE & MOOD:
@@ -232,7 +233,7 @@ YOUR CURRENT EMOTIONAL STATE & MOOD:
     except Exception:
         pass
 
-    user_content = f"{system_instruction}\n\nShreyans said: {prompt}"
+    user_content = f"{system_instruction}\n\nBoss said: {prompt}"
     payload = {
         "contents": [
             {
@@ -308,7 +309,7 @@ def dispatch_autonomous_intent(user_command: str) -> dict:
     active_name = get_active_persona_name()
     url = f"https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key={GEMINI_API_KEY}"
     instruction = (
-        f"You are {active_name}, the witty, capable AI desktop companion for Shreyans (also known as Shaan or Boss).\n"
+        f"You are {active_name}, the witty, capable AI desktop companion for Boss (also known as Boss or Boss).\n"
         f"Mood / Vocal Persona: {mood_instruction}\n\n"
         f"{memory_context}\n"
         f"{history_context}\n"
@@ -351,7 +352,7 @@ def dispatch_autonomous_intent(user_command: str) -> dict:
         "{\n"
         '  "action": "one of the action names above",\n'
         '  "params": { ... relevant parameters or empty ... },\n'
-        '  "speech": "If action is chat, provide a warm, concise 1-2 sentence response without markdown. Speak naturally without overusing the name Shreyans. If action is an OS command, you can leave speech empty or provide a quick acknowledgement."\n'
+        '  "speech": "If action is chat, provide a warm, concise 1-2 sentence response without markdown. Speak naturally without overusing their name. If action is an OS command, you can leave speech empty or provide a quick acknowledgement."\n'
         "}"
     )
 
@@ -404,14 +405,14 @@ def explain_error_root_cause(raw_error: str) -> str:
 
     url = f"https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key={GEMINI_API_KEY}"
     prompt = (
-        "You are Priya, a polite and warm voice assistant for Shreyans (Sir). "
+        "You are Priya, a polite and warm voice assistant for Boss (Sir). "
         "A program or system task produced this error:\n"
         f"\"{raw_error}\"\n\n"
         "Explain the underlying ROOT CAUSE in ONE short, natural, friendly spoken sentence (under 18 words). "
         "CRITICAL RULES:\n"
         "1. NEVER recite file paths, drive letters (like D:\\, C:\\), directory names, or variable names.\n"
         "2. NEVER read brackets, quotes, or code symbols.\n"
-        "3. Address him as Sir or Shreyans warmly.\n"
+        "3. Address him as Sir or Boss warmly.\n"
         "4. No markdown, asterisks, or bullet points."
     )
 
@@ -467,7 +468,7 @@ def humanize_program_output(project_name: str, stdout: str) -> dict:
 
     url = f"https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key={GEMINI_API_KEY}"
     instruction = (
-        "You are Priya, a polite and charming voice assistant for Shreyans (address him as Sir).\n"
+        "You are Priya, a polite and charming voice assistant for Boss (address him as Sir).\n"
         f"You just created and ran a new software project named '{project_name}'.\n"
         f"Here is the raw terminal output from the program:\n\"\"\"\n{cleaned_stdout}\n\"\"\"\n\n"
         "Your task: Convert this terminal output into natural, spoken English dialogue for speech synthesis.\n"
@@ -567,7 +568,7 @@ def generate_initial_project_intro(project_name: str, main_code: str) -> dict:
 
     url = f"https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key={GEMINI_API_KEY}"
     instruction = (
-        "You are Priya, a polite, smart, and warm personal voice assistant for Shreyans (address him as Sir).\n"
+        "You are Priya, a polite, smart, and warm personal voice assistant for Boss (address him as Sir).\n"
         f"You just created a project named '{project_name}'. Here is the entry file code:\n"
         f"\"\"\"\n{main_code[:1200]}\n\"\"\"\n\n"
         "Your task: Give a warm, natural spoken introduction (max 2 short sentences).\n"
@@ -633,7 +634,7 @@ def dispatch_interactive_dialogue(project_name: str, main_code: str, staged_inpu
 
     url = f"https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key={GEMINI_API_KEY}"
     instruction = (
-        "You are Priya, a brilliant and charming personal voice assistant for Shreyans (Sir).\n"
+        "You are Priya, a brilliant and charming personal voice assistant for Boss (Sir).\n"
         f"You are helping Sir test his new program '{project_name}'.\n"
         f"Here is the program's main entry code:\n\"\"\"\n{main_code[:1500]}\n\"\"\"\n\n"
         f"Inputs already staged so far: {staged_inputs}\n"
