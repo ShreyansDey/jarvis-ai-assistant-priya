@@ -66,7 +66,7 @@ async def metrics_worker():
                     "affection": mood.get("affection", 50),
                     "patience": mood.get("patience", 85),
                     "mood": mood.get("mood", "caring"),
-                    "mood_reason": mood.get("mood_reason", "Ready to assist Shreyans.")
+                    "mood_reason": mood.get("mood_reason", f"Ready to assist {USER_NAME}.")
                 })
         except Exception:
             pass
@@ -157,12 +157,29 @@ async def lifespan(app: FastAPI):
 
 app = FastAPI(title="Priya AI Assistant HUD Server", lifespan=lifespan)
 
-# Allow CORS for local dev
+# Environment & Security Configuration
+SERVER_HOST = os.getenv("SERVER_HOST", "127.0.0.1").strip()
+SERVER_PORT = int(os.getenv("SERVER_PORT", "8000"))
+API_TOKEN = os.getenv("API_TOKEN", "").strip()
+USER_NAME = os.getenv("USER_NAME", "Boss").strip()
+
+# Hardened CORS policy: Localhost by default; customizable via ALLOWED_ORIGINS
+allowed_origins_env = os.getenv("ALLOWED_ORIGINS")
+if allowed_origins_env:
+    allowed_origins = [o.strip() for o in allowed_origins_env.split(",") if o.strip()]
+elif SERVER_HOST in ["127.0.0.1", "localhost"]:
+    allowed_origins = [
+        "http://localhost:8000",
+        "http://127.0.0.1:8000",
+    ]
+else:
+    allowed_origins = ["*"]
+
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
+    allow_origins=allowed_origins,
     allow_credentials=True,
-    allow_methods=["*"],
+    allow_methods=["GET", "POST", "OPTIONS"],
     allow_headers=["*"],
 )
 
@@ -172,12 +189,29 @@ frontend_dir = os.path.join(project_root, "frontend")
 class CommandRequest(BaseModel):
     command: str
     mute_speech: bool = False
+    token: str = ""
 
 _chat_session_active = False
+
+def is_request_authorized(provided_token: str = "", headers=None) -> bool:
+    """Verifies optional API_TOKEN if configured in environment."""
+    if not API_TOKEN:
+        return True
+    if provided_token and provided_token == API_TOKEN:
+        return True
+    if headers:
+        auth_header = headers.get("authorization", "") or headers.get("x-api-token", "")
+        if auth_header.startswith("Bearer "):
+            auth_header = auth_header[7:].strip()
+        if auth_header == API_TOKEN:
+            return True
+    return False
 
 @app.post("/api/command")
 async def execute_command(req: CommandRequest):
     """Executes a command and speaks response aloud."""
+    if not is_request_authorized(req.token):
+        return {"status": "unauthorized", "reply": "Access Denied: Invalid security token."}
     global _chat_session_active
     cmd = req.command.strip()
     if not cmd:
@@ -249,6 +283,12 @@ async def websocket_endpoint(websocket: WebSocket):
         get_active_wake_words,
         get_active_greeting
     )
+    # Validate optional security token
+    token = websocket.query_params.get("token", "")
+    if not is_request_authorized(token):
+        await websocket.close(code=1008)
+        return
+
     await manager.connect(websocket)
     try:
         # Immediately sync current status, persona & memory to newly connected client
@@ -276,7 +316,7 @@ async def websocket_endpoint(websocket: WebSocket):
             "affection": mood.get("affection", 50),
             "patience": mood.get("patience", 85),
             "mood": mood.get("mood", "caring"),
-            "mood_reason": mood.get("reason") or mood.get("mood_reason") or f"Ready to assist Shreyans."
+            "mood_reason": mood.get("reason") or mood.get("mood_reason") or f"Ready to assist {USER_NAME}."
         }))
 
         while True:
@@ -409,11 +449,12 @@ if os.path.exists(frontend_dir):
         return FileResponse(os.path.join(priya_dir, "priya.html"))
 
 
-def run_server_in_thread(port: int = 8000):
+def run_server_in_thread(port: int = None):
     """Starts FastAPI uvicorn server in a background daemon thread."""
     import uvicorn
     import threading
-    config = uvicorn.Config(app, host="0.0.0.0", port=port, log_level="warning")
+    p = port or SERVER_PORT
+    config = uvicorn.Config(app, host=SERVER_HOST, port=p, log_level="warning")
     server = uvicorn.Server(config)
     thread = threading.Thread(target=server.run, daemon=True)
     thread.start()
@@ -433,17 +474,18 @@ if __name__ == "__main__":
 
     print("=" * 60)
     print("  Priya AI — System Orchestrator & Cybernetic HUD")
-    print("  Creator: Shreyans Dey | Project: Priya (AI_assistant)")
+    print(f"  User: {USER_NAME} | Project: Priya (AI_assistant)")
     print("=" * 60)
 
     # 1. Start Web Server in background thread
-    print("\n[Priya HUD]: Launching FastAPI server on http://localhost:8000 ...")
-    server = run_server_in_thread(port=8000)
+    display_host = "localhost" if SERVER_HOST in ["127.0.0.1", "0.0.0.0"] else SERVER_HOST
+    print(f"\n[Priya HUD]: Launching FastAPI server on http://{display_host}:{SERVER_PORT} ...")
+    server = run_server_in_thread(port=SERVER_PORT)
     time.sleep(1.0)
 
     # 2. Open Web HUD in browser
     try:
-        webbrowser.open("http://localhost:8000")
+        webbrowser.open(f"http://localhost:{SERVER_PORT}")
     except Exception:
         pass
 
