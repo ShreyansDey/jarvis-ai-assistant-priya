@@ -7,6 +7,7 @@ from dotenv import load_dotenv
 # Load environment variables from .env file
 load_dotenv()
 GEMINI_API_KEY = os.getenv("GEMINI_API_KEY")
+GEMINI_MODEL = os.getenv("GEMINI_MODEL", "gemini-2.5-flash")
 GROQ_API_KEY = os.getenv("GROQ_API_KEY")
 USER_NAME = os.getenv("USER_NAME", "Boss")
 
@@ -24,7 +25,7 @@ def call_groq_llm(system_prompt: str, user_prompt: str, json_mode: bool = False,
     }
 
     # Models supported on Groq
-    candidate_models = ["openai/gpt-oss-120b", "qwen/qwen3.8-27b"]
+    candidate_models = ["llama-3.3-70b-versatile", "llama-3.1-8b-instant"]
 
     for model_name in candidate_models:
         payload = {
@@ -82,7 +83,7 @@ STRICT GUIDELINES:
 2. Do NOT use markdown, backticks, asterisks, bullet points, or emojis.
 3. Speak directly without repeatedly saying his name."""
 
-    url = f"https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key={GEMINI_API_KEY}"
+    url = f"https://generativelanguage.googleapis.com/v1beta/models/{GEMINI_MODEL}:generateContent?key={GEMINI_API_KEY}"
     payload = {"contents": [{"parts": [{"text": prompt}]}]}
 
     try:
@@ -114,7 +115,7 @@ def auto_extract_and_remember_facts(user_text: str):
 
     from engine.memory import remember_fact
 
-    url = f"https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key={GEMINI_API_KEY}"
+    url = f"https://generativelanguage.googleapis.com/v1beta/models/{GEMINI_MODEL}:generateContent?key={GEMINI_API_KEY}"
     prompt = f"""You are an episodic memory extractor for Priya AI Assistant.
 {USER_NAME} said: "{user_text}"
 
@@ -158,7 +159,7 @@ def start_curious_conversation() -> str:
     from engine.memory import get_memory_context_string
 
     memory_context = get_memory_context_string()
-    url = f"https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key={GEMINI_API_KEY}"
+    url = f"https://generativelanguage.googleapis.com/v1beta/models/{GEMINI_MODEL}:generateContent?key={GEMINI_API_KEY}"
 
     prompt = f"""You are Priya, a warm and curious AI companion for Boss.
 {memory_context}
@@ -205,7 +206,7 @@ def ask_gemini(prompt: str) -> str:
     active_name = get_active_persona_name()
     persona_prompt = get_active_system_prompt()
 
-    url = f"https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key={GEMINI_API_KEY}"
+    url = f"https://generativelanguage.googleapis.com/v1beta/models/{GEMINI_MODEL}:generateContent?key={GEMINI_API_KEY}"
 
     system_instruction = f"""{persona_prompt}
 You are currently responding as {active_name}.
@@ -307,7 +308,7 @@ def dispatch_autonomous_intent(user_command: str) -> dict:
 
     from engine.persona_manager import get_active_persona_name
     active_name = get_active_persona_name()
-    url = f"https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key={GEMINI_API_KEY}"
+    url = f"https://generativelanguage.googleapis.com/v1beta/models/{GEMINI_MODEL}:generateContent?key={GEMINI_API_KEY}"
     instruction = (
         f"You are {active_name}, the witty, capable AI desktop companion for Boss (also known as Boss or Boss).\n"
         f"Mood / Vocal Persona: {mood_instruction}\n\n"
@@ -403,7 +404,7 @@ def explain_error_root_cause(raw_error: str) -> str:
     if not GEMINI_API_KEY:
         return f"Sir, {fallback_reason}"
 
-    url = f"https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key={GEMINI_API_KEY}"
+    url = f"https://generativelanguage.googleapis.com/v1beta/models/{GEMINI_MODEL}:generateContent?key={GEMINI_API_KEY}"
     prompt = (
         "You are Priya, a polite and warm voice assistant for Boss (Sir). "
         "A program or system task produced this error:\n"
@@ -466,7 +467,7 @@ def humanize_program_output(project_name: str, stdout: str) -> dict:
             "prompt_question": ""
         }
 
-    url = f"https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key={GEMINI_API_KEY}"
+    url = f"https://generativelanguage.googleapis.com/v1beta/models/{GEMINI_MODEL}:generateContent?key={GEMINI_API_KEY}"
     instruction = (
         "You are Priya, a polite and charming voice assistant for Boss (address him as Sir).\n"
         f"You just created and ran a new software project named '{project_name}'.\n"
@@ -528,7 +529,7 @@ def extract_user_input_for_cli(user_text: str, options_context: str = "") -> str
 
     # 4. If user spoke words like "celsius to fahrenheit" or descriptive text, ask Gemini
     if GEMINI_API_KEY:
-        url = f"https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key={GEMINI_API_KEY}"
+        url = f"https://generativelanguage.googleapis.com/v1beta/models/{GEMINI_MODEL}:generateContent?key={GEMINI_API_KEY}"
         prompt = (
             f"User said: \"{user_text}\"\n"
             f"Context of program prompt: \"{options_context}\"\n\n"
@@ -566,7 +567,7 @@ def generate_initial_project_intro(project_name: str, main_code: str) -> dict:
             }
         return default_result
 
-    url = f"https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key={GEMINI_API_KEY}"
+    url = f"https://generativelanguage.googleapis.com/v1beta/models/{GEMINI_MODEL}:generateContent?key={GEMINI_API_KEY}"
     instruction = (
         "You are Priya, a polite, smart, and warm personal voice assistant for Boss (address him as Sir).\n"
         f"You just created a project named '{project_name}'. Here is the entry file code:\n"
@@ -632,7 +633,7 @@ def dispatch_interactive_dialogue(project_name: str, main_code: str, staged_inpu
             }
         return default_result
 
-    url = f"https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key={GEMINI_API_KEY}"
+    url = f"https://generativelanguage.googleapis.com/v1beta/models/{GEMINI_MODEL}:generateContent?key={GEMINI_API_KEY}"
     instruction = (
         "You are Priya, a brilliant and charming personal voice assistant for Boss (Sir).\n"
         f"You are helping Sir test his new program '{project_name}'.\n"
