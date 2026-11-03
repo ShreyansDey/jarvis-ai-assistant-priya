@@ -196,4 +196,4 @@ def get_microphone() -> sr.Microphone:
 
 
 if __name__ == "__main__":
-    speak("Hey Shaan! Testing natural expressive speech with zero cuts.")
+    speak("Hey Boss! Testing natural expressive speech with zero cuts.")
