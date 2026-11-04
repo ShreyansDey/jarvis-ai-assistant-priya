@@ -117,7 +117,22 @@ def speak(text: str):
         return
 
     speaker_name = get_active_persona_name()
-    print(f"{speaker_name}: {text}", flush=True)
+    clean_text = (
+        text.replace("\u2011", "-")
+        .replace("\u2013", "-")
+        .replace("\u2014", "-")
+        .replace("\u2018", "'")
+        .replace("\u2019", "'")
+        .replace("\u201c", '"')
+        .replace("\u201d", '"')
+        .replace("\u2026", "...")
+    )
+    try:
+        print(f"{speaker_name}: {clean_text}", flush=True)
+    except Exception:
+        safe_ascii = clean_text.encode('ascii', errors='replace').decode('ascii')
+        print(f"{speaker_name}: {safe_ascii}", flush=True)
+    text = clean_text
 
     if _speech_muted:
         import time
