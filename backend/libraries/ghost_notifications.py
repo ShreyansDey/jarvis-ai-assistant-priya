@@ -116,20 +116,19 @@ def _parse_whatsapp_item(raw_name: str) -> Optional[dict]:
     is_unread = bool(unread_match)
     clean = re.sub(r'\d+\s+unread(?:\s+messages?)?', '', clean, flags=re.IGNORECASE).strip()
 
-    # Match time format: 10:45 AM, 23:15, Yesterday, Today, Sunday-Monday, or dates
-    time_match = re.search(r'\b(\d{1,2}:\d{2}(?:\s*[AaPp][Mm])?|[Yy]esterday|[Tt]oday|[Mm]onday|[Tt]uesday|[Ww]ednesday|[Tt]hursday|[Ff]riday|[Ss]aturday|[Ss]unday|\d{1,2}[/-]\d{1,2}(?:[/-]\d{2,4})?)\b', clean)
-
-    time_str = "Recent"
-    timestamp_weight = 0
-
-    if time_match:
-        time_str = time_match.group(1).strip()
-        before_time = clean[:time_match.start()].strip()
-        after_time = clean[time_match.end():].strip()
-
+    # 1. Match explicit group notification format: "Group from Sender at Time: Message"
+    group_match = re.search(
+        r'^(.*?)\s+from\s+(.*?)\s+at\s+(\d{1,2}:\d{2}(?:\s*[AaPp][Mm])?|[Yy]esterday|[Tt]oday|[A-Za-z]+day|\d{1,2}[/-]\d{1,2}(?:[/-]\d{2,4})?):\s*(.*)$',
+        clean,
+        flags=re.IGNORECASE
+    )
+    if group_match:
+        contact = group_match.group(1).strip(" |,:-")
+        sender = group_match.group(2).strip(" |,:-")
+        time_str = group_match.group(3).strip()
+        raw_preview = group_match.group(4).strip()
         t_low = time_str.lower()
         if re.search(r'\d{1,2}:\d{2}', t_low):
-            # Today's message with time - highest priority
             h_m = re.findall(r'\d+', t_low)
             hh = int(h_m[0]) if len(h_m) > 0 else 0
             mm = int(h_m[1]) if len(h_m) > 1 else 0
@@ -142,57 +141,82 @@ def _parse_whatsapp_item(raw_name: str) -> Optional[dict]:
             timestamp_weight = 90000
         elif "yesterday" in t_low:
             timestamp_weight = 50000
-        elif any(d in t_low for d in ["monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"]):
+        else:
             timestamp_weight = 20000
-        else:
-            timestamp_weight = 5000
+        preview = _clean_message_gist(sender, raw_preview)
+    else:
+        # 2. Match standard list item format with timestamp
+        time_match = re.search(r'\b(\d{1,2}:\d{2}(?:\s*[AaPp][Mm])?|[Yy]esterday|[Tt]oday|[Mm]onday|[Tt]uesday|[Ww]ednesday|[Tt]hursday|[Ff]riday|[Ss]aturday|[Ss]unday|\d{1,2}[/-]\d{1,2}(?:[/-]\d{2,4})?)\b', clean)
 
-        # Disambiguate contact vs message body based on where timestamp was placed
-        if after_time:
-            contact = before_time
-            msg_body = after_time
-        else:
-            # Time was at the end! before_time contains contact and message
-            if ":" in before_time:
-                c_p, m_p = before_time.split(":", 1)
-                contact = c_p.strip()
-                msg_body = m_p.strip()
-            elif "," in before_time:
-                c_parts = [p.strip() for p in before_time.split(",") if p.strip()]
-                contact = c_parts[0]
-                msg_body = ", ".join(c_parts[1:])
-            elif "|" in before_time:
-                c_parts = [p.strip() for p in before_time.split("|") if p.strip()]
-                contact = c_parts[0]
-                msg_body = " | ".join(c_parts[1:])
+        time_str = "Recent"
+        timestamp_weight = 0
+
+        if time_match:
+            time_str = time_match.group(1).strip()
+            before_time = clean[:time_match.start()].strip(" |,:-")
+            after_time = clean[time_match.end():].strip(" |,:-")
+
+            t_low = time_str.lower()
+            if re.search(r'\d{1,2}:\d{2}', t_low):
+                h_m = re.findall(r'\d+', t_low)
+                hh = int(h_m[0]) if len(h_m) > 0 else 0
+                mm = int(h_m[1]) if len(h_m) > 1 else 0
+                if "pm" in t_low and hh < 12:
+                    hh += 12
+                elif "am" in t_low and hh == 12:
+                    hh = 0
+                timestamp_weight = 100000 + (hh * 60 + mm)
+            elif "today" in t_low:
+                timestamp_weight = 90000
+            elif "yesterday" in t_low:
+                timestamp_weight = 50000
+            elif any(d in t_low for d in ["monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"]):
+                timestamp_weight = 20000
             else:
-                contact = before_time
-                msg_body = ""
-        sender = contact
+                timestamp_weight = 5000
 
-        if ":" in msg_body:
-            s_part, p_part = msg_body.split(":", 1)
-            # Only treat s_part as a sender name if it's short (<= 25 chars) and contains no markdown/links
-            if len(s_part.strip()) <= 25 and not any(ch in s_part for ch in ["#", "\n", "*", "---", "http", "/", "\\", "{", "}", "[", "]"]):
-                sender = s_part.strip() or contact
-                raw_preview = p_part.strip()
+            if after_time:
+                contact = before_time.strip(" |,:-")
+                msg_body = after_time.strip(" |,:-")
+            else:
+                if ":" in before_time:
+                    c_p, m_p = before_time.split(":", 1)
+                    contact = c_p.strip(" |,:-")
+                    msg_body = m_p.strip(" |,:-")
+                elif "|" in before_time:
+                    c_parts = [p.strip(" |,:-") for p in before_time.split("|") if p.strip(" |,:-")]
+                    contact = c_parts[0] if c_parts else before_time
+                    msg_body = " | ".join(c_parts[1:])
+                elif "," in before_time:
+                    c_parts = [p.strip(" |,:-") for p in before_time.split(",") if p.strip(" |,:-")]
+                    contact = c_parts[0] if c_parts else before_time
+                    msg_body = ", ".join(c_parts[1:])
+                else:
+                    contact = before_time
+                    msg_body = ""
+            contact = contact.strip(" |,:-")
+            sender = contact
+
+            if ":" in msg_body:
+                s_part, p_part = msg_body.split(":", 1)
+                if len(s_part.strip()) <= 25 and not any(ch in s_part for ch in ["#", "\n", "*", "---", "http", "/", "\\", "{", "}", "[", "]"]):
+                    sender = s_part.strip() or contact
+                    raw_preview = p_part.strip()
+                else:
+                    sender = contact
+                    raw_preview = msg_body.strip()
             else:
                 sender = contact
-                raw_preview = msg_body.strip()
+                raw_preview = msg_body or "(Active conversation open)"
+
+            preview = _clean_message_gist(sender, raw_preview) if raw_preview != "(Active conversation open)" else "(Active conversation open)"
+
         else:
+            parts = [p.strip(" |,:-") for p in re.split(r'[,|\n]+', clean) if p.strip(" |,:-")]
+            contact = parts[0] if parts else clean
+            preview = _clean_message_gist(contact, parts[1]) if len(parts) > 1 else "(Active conversation open)"
             sender = contact
-            raw_preview = msg_body or "Chat open"
-
-        # Apply dynamic AI gist condensation
-        preview = _clean_message_gist(sender, raw_preview)
-
-    else:
-        # Fallback to comma / delimiter separation
-        parts = [p.strip() for p in re.split(r'[,|\n]+', clean) if p.strip()]
-        contact = parts[0] if parts else clean
-        preview = _clean_message_gist(sender, parts[1]) if len(parts) > 1 else "Chat open"
-        sender = contact
-        timestamp_weight = 1000
+            timestamp_weight = 1000
 
     if not contact or any(k in contact.lower() for k in [
         "search", "filter", "chats", "status", "channels",
@@ -549,7 +573,9 @@ def announce_ghost_messages(query: str = "") -> str:
             time_str = m.get("time", "recently")
             app = m.get("app", "WhatsApp")
             is_out = m.get("is_outgoing", False)
-            if is_out:
+            if not preview or "(active conversation" in preview.lower() or "chat open" in preview.lower():
+                return f"In your chat with {contact} on {app}, the conversation was updated around {time_str}. No new message text is visible in the chat list preview."
+            elif is_out:
                 return f"In your chat with {contact} on {app}, your last message around {time_str} was: '{preview}'."
             elif sender and sender != contact and sender != "You":
                 return f"On {app}, in {contact}, {sender} messaged at {time_str} saying: '{preview}'."
@@ -602,6 +628,8 @@ def announce_ghost_messages(query: str = "") -> str:
 
             if "active in your browser" in preview.lower() or "active with no unread" in preview.lower():
                 return f"On {app}, {preview}"
+            elif not preview or "(active conversation" in preview.lower() or "chat open" in preview.lower():
+                return f"On {app}, your active conversation with {contact} was updated around {time_str}. No new message text is visible in the chat list preview."
             elif sender and sender != contact and sender != "You":
                 return f"On {app}, in {contact}, {sender} messaged at {time_str} saying: '{preview}'."
             else:
