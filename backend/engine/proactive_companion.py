@@ -145,15 +145,34 @@ def explain_current_code_issue() -> str:
 
 def diagnose_code_or_syntax_error(query: str = "") -> str:
     """Intelligently detects and explains errors across active screen/editor, workspace, or clipboard."""
+    global _last_syntax_error
     q = (query or "").strip().lower()
     is_asking_screen = any(w in q for w in ["screen", "on screen", "my screen", "window", "editor", "file", "current screen"])
+
+    # 0. Priority 0: Check the active architected project first if one was recently created!
+    try:
+        from engine.project_architect import session
+        active_proj = session.get("active_project_dir")
+        if active_proj and os.path.isdir(active_proj):
+            for root, dirs, files in os.walk(active_proj):
+                dirs[:] = [d for d in dirs if d not in [".venv", "__pycache__", ".git"]]
+                for file in files:
+                    if file.endswith(".py"):
+                        fpath = os.path.join(root, file)
+                        err = _check_python_syntax(fpath)
+                        if err:
+                            _last_syntax_error = err
+                            desc = err.get("desc", "")
+                            sol = err.get("solution", "")
+                            return f"In your active project {os.path.basename(active_proj)} ({file}): {desc} {sol}".strip()
+    except Exception:
+        pass
 
     # 1. Priority 1: Check Active Editor File on screen first!
     active_file = get_active_editor_file()
     if active_file and active_file.endswith(".py"):
         err = _check_python_syntax(active_file)
         if err:
-            global _last_syntax_error
             _last_syntax_error = err
             desc = err.get("desc", "")
             sol = err.get("solution", "")
@@ -220,24 +239,40 @@ def get_active_editor_file() -> Optional[str]:
     clean_title = title.lstrip("●* ").strip().lower()
     workspace_root = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
 
+    search_roots = []
+    try:
+        from engine.project_architect import session
+        active_proj = session.get("active_project_dir")
+        if active_proj and os.path.isdir(active_proj):
+            search_roots.append(active_proj)
+    except Exception:
+        pass
+
+    user_projects = os.getenv("WORKSPACE_DIR", os.path.join(os.path.expanduser("~"), "Projects"))
+    if os.path.isdir(user_projects):
+        search_roots.append(user_projects)
+    search_roots.append(workspace_root)
+
     # 1. Match parts separated by common delimiters: " - ", " — ", " – "
     for delim in [" - ", " — ", " – "]:
         if delim in title:
             for seg in title.split(delim):
                 cand = seg.strip().lstrip("●* ").strip().lower()
                 if cand.endswith(".py"):
-                    for root, dirs, files in os.walk(workspace_root):
-                        dirs[:] = [d for d in dirs if d not in [".venv", "__pycache__", ".git", ".gemini", "node_modules", "brain", ".priya_undo"]]
-                        for f in files:
-                            if f.lower() == cand:
-                                return os.path.join(root, f)
+                    for s_root in search_roots:
+                        for root, dirs, files in os.walk(s_root):
+                            dirs[:] = [d for d in dirs if d not in [".venv", "__pycache__", ".git", ".gemini", "node_modules", "brain", ".priya_undo"]]
+                            for f in files:
+                                if f.lower() == cand:
+                                    return os.path.join(root, f)
 
-    # 2. Match any workspace .py file whose basename appears inside the window title
-    for root, dirs, files in os.walk(workspace_root):
-        dirs[:] = [d for d in dirs if d not in [".venv", "__pycache__", ".git", ".gemini", "node_modules", "brain", ".priya_undo"]]
-        for f in files:
-            if f.endswith(".py") and f.lower() in clean_title:
-                return os.path.join(root, f)
+    # 2. Match any project or workspace .py file whose basename appears inside the window title
+    for s_root in search_roots:
+        for root, dirs, files in os.walk(s_root):
+            dirs[:] = [d for d in dirs if d not in [".venv", "__pycache__", ".git", ".gemini", "node_modules", "brain", ".priya_undo"]]
+            for f in files:
+                if f.endswith(".py") and f.lower() in clean_title:
+                    return os.path.join(root, f)
     return None
 
 
@@ -306,7 +341,6 @@ def _apply_python_syntax_fix(filepath: str, err: dict) -> str:
         ast.parse(candidate, filename=filepath)
         with open(filepath, "w", encoding="utf-8") as f:
             f.write(candidate)
-        global _last_syntax_error
         _last_syntax_error = None
         return f"Fixed! I {fixed_desc} in {fname} and saved the file."
     except SyntaxError:
@@ -683,9 +717,21 @@ def _syntax_sentinel_loop():
                 time.sleep(3)
                 continue
 
-            # Scan workspace for modified files
-            for root, dirs, files in os.walk(workspace_root):
-                dirs[:] = [d for d in dirs if d not in [".venv", "__pycache__", ".git", ".gemini", "node_modules", "brain"]]
+            # Build list of active project roots to watch (user's active project takes priority)
+            sentinel_roots = []
+            try:
+                from engine.project_architect import session
+                active_proj = session.get("active_project_dir")
+                if active_proj and os.path.isdir(active_proj):
+                    sentinel_roots.append(active_proj)
+            except Exception:
+                pass
+            sentinel_roots.append(workspace_root)
+
+            # Scan workspace for modified files (exclude Priya internal backend/docs to avoid alerting on assistant internals)
+            for s_root in sentinel_roots:
+                for root, dirs, files in os.walk(s_root):
+                    dirs[:] = [d for d in dirs if d not in [".venv", "__pycache__", ".git", ".gemini", "node_modules", "brain", "backend", "docs", "frontend", ".priya_undo"]]
                 for file in files:
                     if file.endswith(".py"):
                         full_path = os.path.join(root, file)
