@@ -132,11 +132,12 @@ async def lifespan(app: FastAPI):
     server_loop = asyncio.get_running_loop()
     worker_task = asyncio.create_task(metrics_worker())
 
-    from engine.orchestrator import set_state_callback, is_engine_awake
+    from engine.orchestrator import set_state_callback, set_dialogue_callback, is_engine_awake
     from engine.audio import set_speech_callback
     from engine.persona_manager import register_persona_change_listener, get_active_persona_name, get_active_persona_id
 
     set_state_callback(broadcast_state)
+    set_dialogue_callback(broadcast_dialogue)
     register_persona_change_listener(broadcast_persona_change)
 
     def handle_speech_event(is_speaking: bool, text: str):
@@ -454,6 +455,14 @@ def run_server_in_thread(port: int = None):
     """Starts FastAPI uvicorn server in a background daemon thread."""
     import uvicorn
     import threading
+
+    from engine.orchestrator import set_state_callback, set_dialogue_callback
+    from engine.persona_manager import register_persona_change_listener
+
+    set_state_callback(broadcast_state)
+    set_dialogue_callback(broadcast_dialogue)
+    register_persona_change_listener(broadcast_persona_change)
+
     p = port or SERVER_PORT
     config = uvicorn.Config(app, host=SERVER_HOST, port=p, log_level="warning")
     server = uvicorn.Server(config)
