@@ -414,7 +414,7 @@ def process_command(command: str):
             items = [f"{f['predicate'].replace('_', ' ')}: {f['object']}" for f in facts[:4]]
             speak(f"Here is what I remember about you: {', '.join(items)}.")
 
-    elif any(k in command for k in ["hello", "hey", "hi", "good morning", "good afternoon", "good evening"]):
+    elif re.search(r'^(?:hello|hey|hi|good\s*(?:morning|afternoon|evening))\b', command.strip(), flags=re.IGNORECASE):
         clean_content = re.sub(
             r'^(?:hey|hello|hi|good\s*(?:morning|afternoon|evening))\s*(?:priya|priyansh|there|boss)?\s*[,.:;!-]*\s*',
             '',
@@ -422,6 +422,7 @@ def process_command(command: str):
             flags=re.IGNORECASE
         ).strip()
         if clean_content:
+            _last_command = ""
             process_command(clean_content)
         else:
             from engine.persona_manager import get_active_greeting
