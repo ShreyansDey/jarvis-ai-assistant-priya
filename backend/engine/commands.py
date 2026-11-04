@@ -129,15 +129,24 @@ def process_command(command: str):
         process_interaction_mood(clean_cmd)
     except Exception:
         pass
-    # 0. Multi-turn Project Creation State
+    # 0. Multi-turn Project Creation State (Guarded against Modal Traps)
     if is_in_project_mode():
-        if any(w in command for w in ["cancel", "never mind", "stop"]):
+        if any(w in command for w in ["cancel", "never mind", "stop", "forget it", "no", "nah", "exit", "quit"]):
             speak(cancel_project_workflow())
             return
-        speak("Got your instructions! Architecting your project and opening Antigravity IDE now...")
-        result = build_and_run_project(command)
-        speak(result)
-        return
+        cmd_lower = command.lower().strip()
+        is_escape_query = (
+            any(cmd_lower.startswith(q) for q in ["what", "who", "how", "why", "where", "when", "tell me", "explain", "search", "check", "open", "close", "mute", "unmute", "take a screenshot", "battery", "hack"])
+            or any(cmd_lower == w for w in ["screenshot", "battery", "vitals", "time", "date"])
+        )
+        if is_escape_query:
+            cancel_project_workflow()
+            # Fall through to process as normal command rather than trapping the user
+        else:
+            speak("Got your instructions! Architecting your project and opening Antigravity IDE now...")
+            result = build_and_run_project(command)
+            speak(result)
+            return
 
     # 0.5. Interactive Program Testing Mode (e.g. testing options in a created program)
     if is_in_interactive_program_mode():
@@ -151,7 +160,13 @@ def process_command(command: str):
     # Trigger: Project / Program Creation (Any phrase like 'build a python desktop app' or 'make the project')
     if is_project_request(command):
         words = command.strip().split()
-        if len(words) >= 4 and any(spec in command.lower() for spec in ["snake", "game", "calculator", "app", "bot", "tool", "website", "dashboard", "visualisation", "visualization", "desktop app"]):
+        project_specs = [
+            "snake", "game", "calculator", "app", "bot", "tool", "website",
+            "dashboard", "visualisation", "visualization", "desktop app",
+            "script", "program", "code", "reverse", "function", "algorithm",
+            "solution", "scraper", "automation", "factorial", "palindrome"
+        ]
+        if len(words) >= 4 and any(spec in command.lower() for spec in project_specs):
             speak("Got your instructions! Architecting your project and opening Antigravity IDE now...")
             result = build_and_run_project(command)
             speak(result)
@@ -163,11 +178,56 @@ def process_command(command: str):
     if (any(k in command for k in ["battery status", "battery percent", "battery percentage", "battery level", "battery charge", "check battery", "how much battery", "battery remaining", "battery life"]) or command.strip() in ["battery", "my battery", "pc battery", "laptop battery"]):
         speak(get_battery_status())
 
-    elif any(re.search(rf"\b{k}\b", command) for k in ["cpu", "performance", "ram", "memory", "system stats"]):
+    elif (
+        any(k in command for k in [
+            "system stats", "system performance", "pc performance",
+            "check ram", "ram usage", "how much ram", "ram percent",
+            "check cpu", "cpu usage", "how much cpu", "cpu percent",
+            "memory usage", "check memory", "how much memory", "memory percent",
+            "system vitals", "pc vitals", "hardware stats", "system status"
+        ])
+        or command.strip() in ["cpu", "ram", "performance", "system stats", "vitals"]
+    ):
         speak(get_system_performance())
 
     elif (any(k in command for k in ["take screenshot", "take a screenshot", "capture screenshot", "capture screen", "screenshot this", "screen shot", "snap screen"]) or command.strip() in ["screenshot", "take screenshot"]):
         speak(take_screenshot())
+
+    # 1.1 Local System Time & Date (Instant Offline Response)
+    elif any(re.search(rf"\b{k}\b", command) for k in [
+        "what time is it", "what is the time", "what's the time", "current time",
+        "tell me the time", "time right now", "time now", "tell time",
+        "what is today's date", "what is today date", "what is the date",
+        "what's today's date", "what's the date", "today's date", "today date",
+        "current date", "what day is it", "what day is today"
+    ]) or command.strip() in ["time", "date", "clock"]:
+        from datetime import datetime
+        now = datetime.now()
+        if any(d in command for d in ["date", "day"]):
+            speak(f"Today is {now.strftime('%A, %B %d, %Y')}, Boss.")
+        else:
+            time_str = now.strftime("%I:%M %p").lstrip("0")
+            speak(f"It is {time_str} right now, Boss.")
+
+    # 1.2 Web & Google Search
+    elif any(re.search(rf"\b{k}\b", command) for k in [
+        "search google for", "search on google for", "google search for",
+        "google search", "search google", "search the web for",
+        "search duckduckgo for", "browse for"
+    ]):
+        query = re.sub(
+            r".*?(?:search google for|search on google for|google search for|google search|search google|search the web for|search duckduckgo for|browse for)\s*",
+            "", command, flags=re.IGNORECASE
+        ).strip()
+        if query:
+            import urllib.parse
+            encoded = urllib.parse.quote_plus(query)
+            url = f"https://www.google.com/search?q={encoded}"
+            webbrowser.open(url)
+            speak(f"Searching Google for {query}, Boss.")
+        else:
+            webbrowser.open("https://www.google.com")
+            speak("Opening Google search for you, Boss.")
 
     elif "lock" in command and any(k in command for k in ["pc", "computer", "screen", "workstation"]):
         speak(lock_workstation())
