@@ -152,7 +152,7 @@ def build_and_run_project(user_reply: str) -> str:
         "}"
     )
 
-    url = f"https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key={GEMINI_API_KEY}"
+    url = f"https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key={GEMINI_API_KEY}"
     user_message = f"Original Project Request: {original_prompt}\nUser Location/Naming Instructions: {user_reply}"
 
     payload = {
@@ -166,8 +166,25 @@ def build_and_run_project(user_reply: str) -> str:
             session["is_awaiting_details"] = False
             return f"Sorry {USER_NAME}, I had trouble connecting to my architecture engine."
 
-        result_text = response.json()["candidates"][0]["content"]["parts"][0]["text"]
-        data = json.loads(result_text)
+        result_text = response.json()["candidates"][0]["content"]["parts"][0]["text"].strip()
+        cleaned_json = re.sub(r"^```(?:json)?\s*", "", result_text)
+        cleaned_json = re.sub(r"\s*```$", "", cleaned_json).strip()
+
+        try:
+            data = json.loads(cleaned_json)
+        except Exception:
+            # Extract first complete JSON object if model appended trailing explanations
+            match = re.search(r"(\{[\s\S]*\})", cleaned_json)
+            if match:
+                candidate = match.group(1).strip()
+                try:
+                    data = json.loads(candidate)
+                except Exception:
+                    # Fix unescaped backslashes in Windows file paths
+                    candidate_clean = re.sub(r'\\(?![/"\\bfnrtu])', r'\\\\', candidate)
+                    data = json.loads(candidate_clean)
+            else:
+                raise ValueError("Could not extract valid project JSON")
 
         target_dir = data.get("target_directory")
         if not target_dir or not os.path.isabs(target_dir):
