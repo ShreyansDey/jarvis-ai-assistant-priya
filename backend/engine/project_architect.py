@@ -1,5 +1,6 @@
 import sys
 import os
+import time
 import json
 import re
 import subprocess
@@ -27,6 +28,7 @@ BASE_DIR = DEFAULT_WORKSPACE
 # In-memory conversational state
 session = {
     "is_awaiting_details": False,
+    "awaiting_timestamp": 0.0,
     "pending_request": "",
     "detected_language": "Python",
     # Interactive project testing state
@@ -41,7 +43,13 @@ session = {
 
 def is_in_project_mode() -> bool:
     """Returns True if Priya is waiting for project naming/location details."""
-    return session["is_awaiting_details"]
+    if session.get("is_awaiting_details", False):
+        if time.time() - session.get("awaiting_timestamp", 0.0) > 90.0:
+            session["is_awaiting_details"] = False
+            session["pending_request"] = ""
+            return False
+        return True
+    return False
 
 
 def is_in_interactive_program_mode() -> bool:
@@ -95,6 +103,7 @@ def initiate_project_workflow(command: str) -> str:
     """Begins the interactive multi-turn project creation dialogue."""
     lang = detect_language(command)
     session["is_awaiting_details"] = True
+    session["awaiting_timestamp"] = time.time()
     session["pending_request"] = command
     session["detected_language"] = lang
 
