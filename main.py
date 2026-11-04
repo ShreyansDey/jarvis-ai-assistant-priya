@@ -4,13 +4,28 @@ import sys
 import time
 import webbrowser
 
-# Add backend to sys.path
-backend_dir = os.path.join(os.path.dirname(os.path.abspath(__file__)), "backend")
+# Add project root and backend to sys.path
+project_root = os.path.dirname(os.path.abspath(__file__))
+backend_dir = os.path.join(project_root, "backend")
 if backend_dir not in sys.path:
     sys.path.insert(0, backend_dir)
+if project_root not in sys.path:
+    sys.path.insert(0, project_root)
 
+# Standard package imports (clean in IDE, no red squiggly lines!)
 from backend.server import run_server_in_thread
 from backend.engine.orchestrator import start_priya
+
+# Bridge module identity so 'engine.*' and 'backend.engine.*' are identical in memory
+import backend.server as _srv
+import backend.engine.orchestrator as _orch
+import backend.engine.audio as _aud
+import backend.engine.persona_manager as _pm
+
+sys.modules['server'] = _srv
+sys.modules['engine.orchestrator'] = _orch
+sys.modules['engine.audio'] = _aud
+sys.modules['engine.persona_manager'] = _pm
 
 if __name__ == "__main__":
     if sys.platform == "win32":
