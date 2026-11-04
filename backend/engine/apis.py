@@ -45,6 +45,11 @@ def call_groq_llm(system_prompt: str, user_prompt: str, json_mode: bool = False,
             if res.status_code == 200:
                 data = res.json()
                 return data["choices"][0]["message"]["content"].strip()
+            if res.status_code == 400 and json_mode:
+                payload.pop("response_format", None)
+                retry_res = requests.post(url, headers=headers, json=payload, timeout=10)
+                if retry_res.status_code == 200:
+                    return retry_res.json()["choices"][0]["message"]["content"].strip()
             print(f"[Multi-Provider / Groq ({model_name})] HTTP {res.status_code}: {res.text}")
         except Exception as e:
             print(f"[Multi-Provider / Groq ({model_name})] Connection error: {e}")
