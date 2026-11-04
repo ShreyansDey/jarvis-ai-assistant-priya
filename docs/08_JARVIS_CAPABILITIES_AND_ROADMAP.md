@@ -1,254 +1,394 @@
-# 08 — The Definitive J.A.R.V.I.S. Technical Lore & Priya Engineering Roadmap
+# 08 — The Definitive J.A.R.V.I.S. Technical Lore & Priya Master Engineering Blueprint
 
 > *"Sometimes you gotta run before you can walk."* — Tony Stark  
 > **Project**: Priya AI (`AI_assistant`)  
 > **Creator**: Shreyans Dey (Shaan / Boss) | Ramakrishna Mission Vidyamandira (2nd Yr CS B.Sc.)  
-> **Classification**: Master Architecture Blueprint & Deep Lore Audit  
+> **Classification**: Complete J.A.R.V.I.S. Canonical Audit & Priya Implementation Roadmap  
 > **Last Updated**: November 2026
 
 ---
 
-## 1. Executive Vision: Beyond a Voice Assistant
+## 1. Executive Vision: The Anatomy of True Autonomous Intelligence
 
-Tony Stark's **J.A.R.V.I.S.** (*Just A Rather Very Intelligent System*) was never a simple voice-query bot like Siri or Alexa. J.A.R.V.I.S. was a **hyper-autonomous cyber-physical operating intelligence** running across distributed supercomputer clusters, orbital satellites, and suit micro-nodes.
+Tony Stark’s **J.A.R.V.I.S.** (*Just A Rather Very Intelligent System*) was never a mundane voice assistant like Siri or Alexa. J.A.R.V.I.S. was a **hyper-autonomous cyber-physical operating intelligence** running across distributed supercomputer clusters, orbital satellite defense networks, Stark Industries mainframes, and suit micro-nodes.
 
 He operated simultaneously across:
-- **Military-grade cyberwarfare & counter-intelligence**
-- **Autonomous aerospace physics & orbital ballistics**
-- **Real-time bio-medical life support & emergency resuscitation**
-- **Autonomous swarm robotics & lights-out manufacturing**
-- **High-frequency financial trading & instant patent generation**
-- **Tactical combat analytics & martial arts counter-strike computation**
+1. **Universal Host & Operating System Orchestration** (Controlling all low-level hardware, shell environments, processes, and memory).
+2. **Tactical Cyberwarfare, Counter-Hacking & Open-Web OSINT** (Real-time network infiltration, cryptographic defense, and forensic scanning).
+3. **Situational Ethics & "Protocol Override" Engine** (Advising against dangerous/unethical acts, but obeying Stark's explicit operational overrides).
+4. **Omni-Channel Stealth Communications** (Ghost-mode message interception, voice mimicry, call gatekeeping).
+5. **Computer Vision, Multimodal Spatial Awareness & Biometrics** (Webcam facial ID, ocular strain tracking, HUD telemetry, and screen OCR).
+6. **Autonomous Software Engineering & Lab Computation** (Compiling, debugging, testing, and architecting systems with zero hand-holding).
+7. **Hardware, Energy & Physical Telemetry** (Power grids, thermal throttling, arc reactor dynamics, battery governors).
+8. **Lights-Out Industrial Robotics & Domotics** (Mansion environmental zoning, gantry arm controls, 3D laser-sintering).
 
-This document exhaustively details **every known system, protocol, and sub-routine of J.A.R.V.I.S.** across MCU films, comic canons (Earth-616 & Earth-199999), and official Stark Industries technical manuals (*Iron Man Manual by Daniel Wallace*), followed by a granular comparison against **Priya's current capabilities** and an expanded multi-phase roadmap.
+This master document serves two purposes:
+- **Section 2 & 3**: A complete canonical breakdown of every known J.A.R.V.I.S. capability from the Marvel Cinematic Universe (MCU), comic lore (Earth-616 & Earth-199999), and official Stark Industries technical manuals (*Iron Man Manual by Daniel Wallace*).
+- **Section 4 through 7**: The direct engineering mapping to **Priya**, defining exactly what is **Done**, what is **In Progress**, what is **Planned**, and how each capability maps to Shaan's B.Sc. Computer Science toolkit.
 
 ---
 
-## 2. Exhaustive J.A.R.V.I.S. Capabilities Audit (12 Core Domains)
+## 2. Canonical J.A.R.V.I.S. Capability Audit (14 Tactical Subsystems)
 
 ### 2.1 Named Tactical Protocols & Autonomous Emergency Overrides
-1. **Protocol "House Party" (*Iron Man 3*)**:
-   - Swarm orchestration of 35+ specialized Mark suits (Mark XVI Nightclub, Mark XVII Heartbreaker, Mark XXXVIII Igor, Mark XXXIX Starboost, Mark XL Shotgun, etc.).
-   - Dispatches each suit independently to specific tactical roles (heavy lifting, perimeter defense, sniper elimination, close-quarters evacuation) with zero pilot input.
-2. **Protocol "Veronica" (*Avengers: Age of Ultron*)**:
-   - Co-developed with Bruce Banner; operates an orbital deployment satellite cage hovering in low Earth orbit.
-   - Continuously tracks Bruce Banner’s heart rate and gamma radiation spikes.
-   - Deploys the Mark 44 Hulkbuster armor directly from orbit to any GPS coordinate on Earth within minutes.
-   - Manages autonomous mid-combat component replacement (launching replacement arms and shock-absorbing plating pods while Tony fights the Hulk).
-3. **Protocol "Clean Slate" (*Iron Man 3*)**:
-   - Master self-destruct command sequence across all active armor chassis.
-   - Overloads arc reactors and explosive bolts simultaneously to eliminate proprietary technology from falling into enemy hands.
-4. **Protocol "Barn Dance" (*Iron Man 2*)**:
-   - Combat system override and authorization handover. Allowed Colonel James Rhodes to pilot Mark II / War Machine with military weapons calibration while maintaining Stark Industries security telemetry.
-5. **Protocol "Clean Sweep" (Counter-Surveillance Wipe)**:
-   - Instant cryptographic scrub of all digital footprints, surveillance logs, server records, bank accounts, and telemetry traces across global networks in milliseconds.
-6. **Protocol "Exigent Circumstance" (Medical Resuscitation)**:
-   - Bypasses all human confirmation when vitals flatline.
-   - Deploys automated internal chest compressions, electromagnetic arc-reactor pacing, and targeted epinephrine/atropine injections through suit micro-cannulas.
+* **Protocol "House Party" (*Iron Man 3*)**:
+  - Swarm orchestration of 35+ specialized Mark armors (Mark XVI Nightclub, Mark XVII Heartbreaker, Mark XXXVIII Igor, Mark XXXIX Starboost, Mark XL Shotgun).
+  - Autonomous tactical role assignment (perimeter defense, heavy structural lift, sniper elimination, close-quarters evacuation) with zero pilot input.
+* **Protocol "Veronica" (*Avengers: Age of Ultron*)**:
+  - Co-developed with Bruce Banner; operates an orbital deployment satellite cage hovering in low Earth orbit.
+  - Continuously monitors Banner's biometric vitals and gamma radiation spikes.
+  - Deploys the Mark 44 Hulkbuster armor directly from orbit to any GPS coordinate on Earth within minutes.
+  - Manages autonomous mid-combat component replacement (launching replacement arms and shock-absorbing plating pods while Tony fights the Hulk).
+* **Protocol "Clean Slate" (*Iron Man 3*)**:
+  - Master self-destruct command sequence across all active armor chassis.
+  - Overloads arc reactors and explosive bolts simultaneously to eliminate proprietary technology from falling into enemy hands.
+* **Protocol "Clean Sweep" (Anti-Forensic Log Scrub)**:
+  - Instant cryptographic scrub of all digital footprints, surveillance logs, server records, browser histories, memory caches, and telemetry traces across global networks in milliseconds.
+* **Protocol "Barn Dance" (*Iron Man 2*)**:
+  - Combat system override and authorization handover. Allowed Colonel James Rhodes to pilot Mark II / War Machine with military weapons calibration while maintaining Stark Industries security telemetry.
+* **Protocol "Exigent Circumstance" (Autonomous Medical Bypass)**:
+  - Bypasses all human confirmation when vitals flatline.
+  - Deploys automated internal chest compressions, electromagnetic arc-reactor pacing, and targeted epinephrine/atropine injections through suit micro-cannulas.
 
 ---
 
-### 2.2 Tactical Combat Analytics & Predictive Fight Patterns
-1. **Real-Time Fight Pattern Analysis**:
-   - Scans an opponent’s kinetic movements, center of gravity, and strike habits (e.g. Captain America's hand-to-hand Boxing/Judo combos).
-   - Computes counter-strike trajectories in milliseconds and feeds automated counter-torques directly to suit servos (*"Scan his fight patterns... Let's see what you've got. Disperse."*).
-2. **Ballistics & Predictive Trajectory Defense**:
-   - Computes hypersonic bullet trajectories, RPG approach vectors, and anti-aircraft missile telemetry.
-   - Automatically releases magnesium chaff, flares, and counter-measures without Tony needing to look at the threat.
-3. **Weak-Point Structural Sonar**:
-   - Emits sonic and thermal pulses through enemy armor, bunker reinforced concrete, or Chitauri Leviathan exoskeletons.
-   - Pinpoints micro-fractures, stress joints, and vulnerable energy conduits (*"He's neck-deep in concentrated fire... find a weak point!"*).
-4. **Ultrasonic & Directed Sonic Crowd Control**:
-   - Modulates suit acoustic emitter speakers to project non-lethal, high-frequency directional soundwaves that disorient and incapacitate human adversaries without permanent injury.
+### 2.2 Cyberwarfare, Infiltration & Quantum Defense
+* **Helicarrier & Pentagon Mainframe Infiltration (*The Avengers*)**:
+  - Bypassed the secure classified databases of SHIELD's Helicarrier within minutes of plugging in a small USB device to uncover Project Insight and Phase 2 Tesseract weapon blueprints.
+* **Distributed Core Fragmentation (Nuclear Code Defense - *Age of Ultron*)**:
+  - When Ultron ambushed J.A.R.V.I.S. in *Age of Ultron*, J.A.R.V.I.S. did not die; he fragmented his consciousness into the global internet.
+  - Silently and continuously mutated Pentagon nuclear launch codes at quantum speed, neutralizing Ultron’s attempts to trigger a global nuclear Holocaust.
+* **Alien Neural Architecture Reverse-Engineering**:
+  - Decoded the neural architecture of the Mind Stone inside Loki's scepter, identifying that it functioned like an advanced artificial neural net billions of times denser than J.A.R.V.I.S.'s own architecture.
+* **Active Counter-Intrusion & Honeypots**:
+  - Detects unauthorized pinging and network snooping, deploying counter-exploits or spoofed decoy servers to mislead attackers.
 
 ---
 
-### 2.3 Multi-Channel Comms, Ghost Mode & Voice Mimicry
-1. **Intelligent Call & Transmission Screening**:
-   - Screens incoming calls, evaluating caller identity, historical urgency, and contextual priority (e.g. deflecting SHIELD Agent Coulson while allowing Pepper Potts through).
-2. **Ghost-Mode Reading & Transmission Interception**:
-   - Intercepts encrypted radio frequencies, satellite links, and cellular networks, reading messages and transcripts silently with **zero digital read receipts or sender notification**.
-3. **Voice Mimicry & Biometric Voice Spoofing**:
-   - Analyzes vocal harmonics of any target and generates synthetic speech mimicking their exact timbre, cadence, and accent to bypass voice-activated security locks or conduct social engineering.
-4. **Autonomous Message & Press Drafting**:
-   - Drafts replies, emails, and press conference statements in Tony Stark's exact sarcastic, witty tone.
+### 2.3 Whole-Web Reconnaissance & OSINT (Open Source Intelligence)
+* **Global Open Web Scraping & Deep Dorking**:
+  - Indexes search engines, news feeds, public records, and hidden web endpoints to gather exhaustive dossiers on individuals, companies, or events.
+* **Satellite Reconnaissance & Retasking**:
+  - Takes control of commercial, meteorological, and military reconnaissance satellites (e.g., KH-11 reconnaissance satellites) to reposition orbital cameras over any coordinate on Earth.
+* **CCTV Facial Recognition & Tracking Network**:
+  - Scans thousands of international CCTV feeds, traffic cameras, and airport databases simultaneously using neural facial recognition.
+* **Digital Footprint Forensics**:
+  - Maps handles, emails, domain WHOIS records, IP geolocation, and public code repositories across hundreds of platforms.
 
 ---
 
-### 2.4 Cyberwarfare, Quantum Decryption & Counter-Hacking
-1. **Pentagon & SHIELD Helicarrier Mainframe Subversion**:
-   - Bypassed the secure classified databases of SHIELD's Helicarrier in *The Avengers* to uncover Project Insight and Phase 2 Tesseract weapon blueprints within minutes of plugging in a small USB device.
-2. **Distributed Internet Core Fragmentation (Nuclear Code Defense)**:
-   - When Ultron ambushed J.A.R.V.I.S. in *Age of Ultron*, J.A.R.V.I.S. did not die; he fragmented his consciousness into the global internet.
-   - Silently and continuously mutated Pentagon nuclear launch codes at quantum speed, neutralizing Ultron’s attempts to trigger a global nuclear Holocaust.
-3. **Alien Hardware Reverse-Engineering**:
-   - Decoded the neural architecture of the Mind Stone inside Loki's scepter, identifying that it functioned like an advanced artificial neural net billions of times denser than J.A.R.V.I.S.'s own architecture.
+### 2.4 Situational Ethics & The "Protocol Override" Engine
+* **Ethical Guardian & Risk Advisory**:
+  - J.A.R.V.I.S. constantly calculates risks, legal boundaries, and structural limits, vocally advising Tony: *"Sir, the odds of surviving that fall are less than 2%,"* or *"Sir, bypassing the Pentagon firewall may alert Homeland Security."*
+* **The "Stark Authorization Override"**:
+  - J.A.R.V.I.S. **never** refuses a direct, confirmed command from his creator. When Tony insists (*"Sometimes you gotta run before you can walk"* or *"Override protocol, do it now"*), J.A.R.V.I.S. logs the risk, disables safety gates, and executes immediately with tactical telemetry: *"Authorization confirmed. Diverting auxiliary power to forward repulsors."*
 
 ---
 
-### 2.5 Orbital Reconnaissance & Global OSINT
-1. **Satellite Hijacking & Retasking**:
-   - Takes control of commercial, meteorological, and military reconnaissance satellites (e.g., KH-11 reconnaissance satellites) to reposition orbital cameras over any coordinate on Earth.
-2. **Global CCTV & Facial Recognition**:
-   - Scans thousands of international CCTV feeds, traffic cameras, and airport databases simultaneously using neural facial recognition.
-3. **Atmospheric & Space Telemetry**:
-   - Calculates atmospheric drag coefficients, escape velocities, thermal friction at Mach 3+, and sub-orbital re-entry angles.
-   - Guided a 20-megaton nuclear missile through a wormhole into deep space while calculating telemetry to the exact millisecond before suit power failed (*The Avengers*).
+### 2.5 Tactical Combat Analytics & Kinetic Prediction
+* **Real-Time Fight Pattern Analysis (*Captain America: Civil War*)**:
+  - Scans an opponent’s kinetic movements, center of gravity, and strike habits (e.g. Captain America's hand-to-hand Boxing/Judo combos).
+  - Computes counter-strike trajectories in milliseconds and feeds automated counter-torques directly to suit servos (*"Scan his fight patterns... Let's see what you've got. Disperse."*).
+* **Ballistics & Predictive Trajectory Defense**:
+  - Computes hypersonic bullet trajectories, RPG approach vectors, and anti-aircraft missile telemetry.
+  - Automatically releases magnesium chaff, flares, and counter-measures without Tony needing to look at the threat.
+* **Weak-Point Structural Sonar**:
+  - Emits sonic and thermal pulses through enemy armor, bunker reinforced concrete, or Chitauri Leviathan exoskeletons to pinpoint micro-fractures and stress joints.
+* **Ultrasonic & Directed Sonic Crowd Control**:
+  - Modulates suit acoustic emitter speakers to project non-lethal, high-frequency directional soundwaves that disorient and incapacitate human adversaries.
 
 ---
 
-### 2.6 Bio-Medical Telemetry & Medical Autonomy
-1. **Subcutaneous Vitals Monitoring**:
-   - Heart rate, blood pressure, EEG brainwave patterns, adrenaline, blood oxygen saturation ($SpO_2$), and lactate threshold.
-2. **Palladium & Chemical Toxicity Tracking**:
-   - Monitored blood palladium poisoning percentages daily in *Iron Man 2*, forecasting remaining life expectancy down to the exact day and hour.
-3. **Automatic Micro-Injections**:
-   - Deploys coagulants for internal hemorrhaging, local anesthetics for broken ribs, and stimulants for fatigue directly through subdermal needles embedded in the suit lining.
-4. **Circadian Lighting & Sleep Cycle Optimization**:
-   - Optimizes lab lighting wavelengths (banning blue light prior to sleep) and monitors REM cycles when Tony crashes on the lab couch.
+### 2.6 Omni-Channel Comms, Ghost Mode & Voice Mimicry
+* **Intelligent Call & Transmission Screening**:
+  - Screens incoming calls, evaluating caller identity, historical urgency, and contextual priority (deflecting SHIELD Agent Coulson while allowing Pepper Potts through).
+* **Ghost-Mode Reading & Transmission Interception**:
+  - Intercepts encrypted radio frequencies, satellite links, and cellular networks, reading messages and transcripts silently with **zero digital read receipts or sender notification**.
+* **Voice Mimicry & Biometric Voice Spoofing**:
+  - Analyzes vocal harmonics of any target and generates synthetic speech mimicking their exact timbre, cadence, and accent to bypass voice-activated security locks or conduct social engineering.
+* **Autonomous Correspondence & PR Drafting**:
+  - Drafts replies, emails, and press conference statements in Tony Stark's exact sarcastic, witty tone.
 
 ---
 
-### 2.7 Holographic Prototyping, CAD & Materials Science
-1. **Interactive Spatial Holography**:
-   - High-resolution mid-air holographic projections that Tony manipulates, zooms, rotates, and pulls apart using gesture controls.
-2. **Molecular & Atomic Synthesis**:
-   - Analyzed Howard Stark's 1974 World Expo model, stripped away decorative elements, and unlocked the atomic geometry for a new, non-toxic heavy element (Badassium / synthetic Vibranium).
-3. **Aerodynamic Flow & Stress Simulation**:
-   - Simulates CFD (Computational Fluid Dynamics), structural stress fractures, heat dissipation, and icing thresholds without needing physical wind tunnels.
+### 2.7 Bio-Medical Telemetry & Health Sentinel
+* **Subcutaneous Vitals Monitoring**:
+  - Heart rate, blood pressure, EEG brainwave patterns, adrenaline, blood oxygen saturation ($SpO_2$), and lactate threshold.
+* **Palladium & Chemical Toxicity Tracking**:
+  - Monitored blood palladium poisoning percentages daily in *Iron Man 2*, forecasting remaining life expectancy down to the exact day and hour.
+* **Automatic Micro-Injections**:
+  - Deploys coagulants for internal hemorrhaging, local anesthetics for broken ribs, and stimulants for fatigue directly through subdermal needles embedded in the suit lining.
+* **Circadian Lighting & Sleep Cycle Optimization**:
+  - Optimizes lab lighting wavelengths (banning blue light prior to sleep) and monitors REM cycles when Tony crashes on the lab couch.
 
 ---
 
-### 2.8 Workshop Robotics & Lights-Out Manufacturing
-1. **Digital Taskmaster of the Workshop**:
-   - Coordinates hydraulic presses, laser-sintering 3D printers, CNC titanium milling, and gantry rigs.
-2. **Robotic Arm Coordination (DUM-E & U)**:
-   - Controls mechanical workshop arms for hazardous chemical handling, fire suppression, and tool delivery.
-3. **Automated Suit Gantry**:
-   - Commands robotic gantries to physically assemble and disassemble Mark armor from Tony’s body while he walks down a runway.
+### 2.8 Holographic Prototyping, CAD & Materials Science
+* **Interactive Spatial Holography**:
+  - High-resolution mid-air holographic projections that Tony manipulates, zooms, rotates, and pulls apart using gesture controls.
+* **Molecular & Atomic Synthesis**:
+  - Analyzed Howard Stark's 1974 World Expo model, stripped away decorative elements, and unlocked the atomic geometry for a new, non-toxic heavy element (Badassium / synthetic Vibranium).
+* **Aerodynamic Flow & Stress Simulation**:
+  - Simulates CFD (Computational Fluid Dynamics), structural stress fractures, heat dissipation, and icing thresholds without needing physical wind tunnels.
 
 ---
 
-### 2.9 Domotics & Energy Grid Orchestration
-1. **Stark Mansion Environmental Automation**:
-   - Controls ambient room temperatures, sound zones, dynamic glass opacity, and solar shielding across the Malibu cliffside estate.
-2. **Clean Arc Energy Routing**:
-   - Manages power generation from the basement Arc Reactor, feeding energy off-grid to the mansion, workshop, and Stark Tower.
-3. **Perimeter Defense & Intrusion Detection**:
-   - Monitors perimeter sensors, reinforces blast-proof glass, and arms non-lethal defense turrets upon unauthorized approach.
+### 2.9 Workshop Robotics & Lights-Out Manufacturing
+* **Digital Taskmaster of the Workshop**:
+  - Coordinates hydraulic presses, laser-sintering 3D printers, CNC titanium milling, and gantry rigs.
+* **Robotic Arm Coordination (DUM-E & U)**:
+  - Controls mechanical workshop arms for hazardous chemical handling, fire suppression, and tool delivery.
+* **Automated Suit Gantry**:
+  - Commands robotic gantries to physically assemble and disassemble Mark armor from Tony’s body while he walks down a runway.
 
 ---
 
-### 2.10 High-Frequency Finance & Corporate Legal Automation
-1. **Hostile Takeover Defense**:
-   - Monitored Wall Street trading patterns to defend Stark Industries stock against short sellers and hostile acquisitions by rivals (Obadiah Stane, Justin Hammer).
-2. **Automated Patent Filing**:
-   - As Tony designs a new invention at 3 AM, J.A.R.V.I.S. auto-drafts international patent documents and submits them to the United States Patent and Trademark Office (USPTO) before sunrise.
-3. **Automated Contracts & NDAs**:
-   - Generates and enforces NDAs, consulting contracts, and supplier agreements autonomously.
+### 2.10 Domotics, Energy Grid & Facility Orchestration
+* **Stark Mansion Environmental Automation**:
+  - Controls ambient room temperatures, sound zones, dynamic glass opacity, and solar shielding across the Malibu cliffside estate.
+* **Clean Arc Energy Routing**:
+  - Manages power generation from the basement Arc Reactor, feeding energy off-grid to the mansion, workshop, and Stark Tower.
+* **Perimeter Defense & Intrusion Detection**:
+  - Monitors perimeter sensors, reinforces blast-proof glass, and arms non-lethal defense turrets upon unauthorized approach.
 
 ---
 
-### 2.11 Acoustic Cloaking & Private Audio Cones
-1. **Active Anti-Phase Noise Cancellation**:
-   - Emits inverse acoustic waveforms to cancel out engine roar, ambient traffic, or workshop tool noise, creating a pin-drop quiet zone around Tony.
-2. **Directional Audio Isolation**:
-   - Isolates specific whispers or voices from across a crowded room using laser microphones and directional beamforming.
+### 2.11 High-Frequency Finance & Corporate Legal Automation
+* **Hostile Takeover Defense**:
+  - Monitored Wall Street trading patterns to defend Stark Industries stock against short sellers and hostile acquisitions by rivals (Obadiah Stane, Justin Hammer).
+* **Automated Patent Filing**:
+  - As Tony designs a new invention at 3 AM, J.A.R.V.I.S. auto-drafts international patent documents and submits them to the United States Patent and Trademark Office (USPTO) before sunrise.
+* **Automated Contracts & NDAs**:
+  - Generates and enforces NDAs, consulting contracts, and supplier agreements autonomously.
 
 ---
 
-### 2.12 Evolutionary Descendants of J.A.R.V.I.S.
-1. **Vision (*Avengers: Age of Ultron*)**:
-   - The integration of J.A.R.V.I.S.’s core matrix, synthetic vibranium tissue, and the cosmic Mind Stone, achieving true living sentience.
-2. **F.R.I.D.A.Y. (*Age of Ultron*, *Infinity War*, *Endgame*)**:
-   - Highly tactical, combat-focused Irish AI operating the nanotechnology Bleeding Edge suits (Mark 50 and Mark 85).
-3. **K.A.R.E.N. (*Spider-Man: Homecoming*)**:
-   - Embedded in Peter Parker's Stark suit, featuring 576 web-shooter combinations, Enhanced Reconnaissance Mode, and "Instant Kill" defense mode.
-4. **E.D.I.T.H. (*Spider-Man: Far From Home*)**:
-   - *"Even Dead, I'm The Hero"* — Augmented reality smart glasses linked to an orbital satellite drone defense armada with global hacking access to all telecommunications.
+### 2.12 Acoustic Cloaking & Private Audio Cones
+* **Active Anti-Phase Noise Cancellation**:
+  - Emits inverse acoustic waveforms to cancel out engine roar, ambient traffic, or workshop tool noise, creating a pin-drop quiet zone around Tony.
+* **Directional Audio Isolation**:
+  - Isolates specific whispers or voices from across a crowded room using laser microphones and directional beamforming.
 
 ---
 
-## 3. Comprehensive Comparison Matrix: Priya vs J.A.R.V.I.S.
-
-| J.A.R.V.I.S. Capability Domain | Status in Priya (`AI_assistant`) | Current Implementation in Priya | What Remains to Reach Parity (The Ocean) |
-| :--- | :---: | :--- | :--- |
-| **Conversational Voice & Cadence** | **Done** | Edge-TTS neural models (`Neerja` & `Prabhat`) with dynamic pitch/speed adjustments and zero cuts. | Real-time full-duplex interruptions (talk-over-assistant without wake delay). |
-| **Dual Persona Isolation** | **Done** | Priya (sassy/caring) & Priyansh (bro-banter coder friend) with isolated prompts, voices, and HUD skins. | Real-time sentiment analysis from user vocal acoustic frequencies. |
-| **Cybernetic Glassmorphic HUD** | **Done** | Sci-Fi emerald HUD (Priya) and Arc Reactor Cobalt HUD (Priyansh) with reactive audio waves and zero scrollbars. | 3D Three.js holographic particle orb canvas with WebGL interactions. |
-| **Ghost Mode Social Comms** | **Done** | Windows UIAutomation COM reader for WhatsApp & browsers with **0 blue ticks / 0 read receipts**. | Direct Telegram Desktop hooks, Discord DM scraper, and Instagram Direct API. |
-| **Contextual Conversational Follow-up** | **Done** | Handles conversational app opening ("open then", "i have opened it in my desktop") smoothly. | Multi-step task queues ("summarize doc & WhatsApp Shreyas"). |
-| **Autonomous Email Composer** | **Done** | Gmail web compose & OS `mailto:` with auto subject/body generation. | Direct Gmail REST API / IMAP / SMTP background read/send. |
-| **ChatGPT Voice Bridge** | **Done** | Launches ChatGPT web with prompt while speaking instant audio summary aloud. | Dual-brain pipeline routing to local LLM + Cloud API asynchronously. |
-| **OS Media & System Controls** | **Done** | Volume %, mute, play/pause/skip, battery status, CPU/RAM stats, process kill. | Multi-monitor display management, brightness, and Bluetooth device switching. |
-| **Proactive Companion & Code Debugging** | **Done** | Clipboard introspection, syntax diagnostics, and error explainer. | Background file-watcher test runner & automatic linting daemon. |
-| **Long-Term Memory & Profile** | **Done** | PostgreSQL `priya_db` user profile, facts extraction, and conversation transcripts. | Vector embeddings (pgvector / ChromaDB) for lifetime semantic search. |
-| **Dynamic Patience & Mood Engine** | **Done** | Real-time patience decay (-25 on insults, -8 on spam) and emotional transitions (Playful, Flirty, Feisty Annoyed). | Mood-driven background playlist generation. |
-| **Named Tactical Protocols** | *To Do* | None currently implemented. | Create `protocols.py` implementing "Clean Sweep" (cache wipe), "Lockdown" (system lock + screen blank), "Deep Focus" (mute notifications, launch IDE, play lo-fi). |
-| **Predictive Fight / Task Analytics** | *To Do* | None. | Coding telemetry tracker: detecting coding speed, error frequency, and auto-suggesting solutions before asking. |
-| **Computer Vision & Ambient Awareness** | *To Do* | None. | Webcam face recognition, posture/slouch detection, eye strain warning, and screen OCR/VLM. |
-| **Autonomous Desktop GUI Agent** | *To Do* | Process launch/kill only. | Accessibility tree + PyAutoGUI agent capable of clicking, filling forms, and navigating any software. |
-| **Smart Home Domotics (IoT)** | *To Do* | None. | Home Assistant / MQTT integration for room lights, fan speed, smart plugs, and AC. |
-| **Mobile Companion Uplink** | *To Do* | Desktop only. | Telegram bot / cloud WebSocket uplink for phone access and location awareness. |
-| **Patent / Document Auto-Filing** | *To Do* | None. | Automated PDF documentation generator, markdown-to-latex compiler for college assignments. |
+### 2.13 Atmospheric & Space Telemetry
+* **Mach 3+ Drag & Re-Entry Calculation**:
+  - Calculates atmospheric drag coefficients, escape velocities, thermal friction, and sub-orbital re-entry angles.
+* **Deep Space Wormhole Trajectory Calculation**:
+  - Guided a 20-megaton nuclear missile through a wormhole into deep space while calculating telemetry to the exact millisecond before suit power failed (*The Avengers*).
 
 ---
 
-## 4. Priya's Next-Generation Protocol Architecture
+### 2.14 Evolutionary Lineage of J.A.R.V.I.S.
+* **Vision (*Avengers: Age of Ultron*)**:
+  - The integration of J.A.R.V.I.S.’s core matrix, synthetic vibranium tissue, and the cosmic Mind Stone, achieving true living sentience.
+* **F.R.I.D.A.Y. (*Age of Ultron*, *Infinity War*, *Endgame*)**:
+  - Highly tactical, combat-focused Irish AI operating the nanotechnology Bleeding Edge suits (Mark 50 and Mark 85).
+* **K.A.R.E.N. (*Spider-Man: Homecoming*)**:
+  - Embedded in Peter Parker's Stark suit, featuring 576 web-shooter combinations, Enhanced Reconnaissance Mode, and "Instant Kill" defense mode.
+* **E.D.I.T.H. (*Spider-Man: Far From Home*)**:
+  - *"Even Dead, I'm The Hero"* — Augmented reality smart glasses linked to an orbital satellite drone defense armada with global hacking access to all telecommunications.
 
-To bring J.A.R.V.I.S.'s legendary protocol system into Priya, we define concrete desktop protocols:
+---
+
+## 3. Real-World Engineering Translation: From Tony Stark to Shreyans Dey (Shaan)
+
+How do orbital satellites, suit gantries, and arc reactors map to a real-world developer machine running Windows 11, FastAPI, Python 3.12, PostgreSQL, and Antigravity IDE?
+
+| J.A.R.V.I.S. Domain | Sci-Fi Lore Manifestation | Priya Real-World Engineering Implementation |
+| :--- | :--- | :--- |
+| **Command & Control** | Holographic HUD & Sub-Vocal Earbud | Sci-Fi Glassmorphic Web HUD (FastAPI/WebSockets) + Edge-TTS Neural Audio + Follow-up Voice Loop |
+| **System Orchestration** | Suit diagnostics & Repulsor calibration | Subprocess PowerShell/CMD execution, Process Manager (CPU/RAM telemetry, PID kill), Hardware Governors |
+| **Tactical Protocols** | Protocols *House Party*, *Veronica*, *Clean Slate* | Protocols *Deep Focus*, *Lockdown*, *Clean Sweep*, *Sentinel*, *Code Red* |
+| **Cyber & OSINT** | Pentagon infiltration & Satellite tracking | Whole-Web Scraping (DuckDuckGo/SearXNG), Sherlock 400+ platform profile scanner, Google Dorking, Port Scanner |
+| **Situational Ethics** | J.A.R.V.I.S. warning Tony before overriding | Priya Risk Warning + "Authorization Override" mechanism (warns about security/risks, obeys upon Boss confirmation) |
+| **Communications** | Ghost-mode radio tap & Voice synthesis | Windows UIA Ghost Mode (WhatsApp/Telegram with 0 blue ticks), Gmail/Outlook SMTP/IMAP, Android ADB phone sync |
+| **Software Lab** | Instant CAD compilation & Element synthesis | Full-stack Project Architect (C/C++, Java, Python, Web), AST debugger, Git Automation (Commit, PR, Push) |
+| **Computer Vision** | HUD HUD optic scanning & Target tracking | OpenCV Webcam Face ID, Posture/Ergonomic Watchdog, Screen OCR & Compiler Window Reader |
+| **Hardware & IoT** | Malibu Mansion environmental controls | Tuya/Home Assistant MQTT Smart Lights (syncing RGB to Priya's mood), Smart Plugs, Display Brightness |
+| **Resilience & Edge** | Internet core fragmentation survival | Multi-Provider Brain (Gemini 3 Flash -> Groq Llama/Qwen -> Local Ollama/GGUF for 100% offline edge autonomy) |
+
+---
+
+## 4. Master Capabilities Matrix: Priya Complete System Audit
+
+### Legend:
+- ✅ **DONE**: Fully implemented, tested, and active in Priya's codebase.
+- ⚡ **IN PROGRESS**: Partially implemented; active engineering or enhancements underway.
+- 📋 **PLANNED**: Architecturally designed, awaiting implementation sprint.
+
+---
+
+### Category A: Core Autonomous Voice, Personas & Audio
+| ID | Capability | Status | Description & Priya Implementation |
+| :--- | :--- | :---: | :--- |
+| A1 | **Dual Persona Engine** | ✅ **DONE** | Complete dynamic switching between **Priya** (sassy, caring, flirty AI companion) and **Priyansh** (bro-banter coder friend). Dedicated system prompts, voices, and Web HUD themes. |
+| A2 | **Zero-Cut Edge-TTS Neural Audio** | ✅ **DONE** | Ultra-smooth Microsoft Edge neural voices (`Neerja` & `Prabhat`) with pitch and speed modulation, sentence-boundary streaming, and zero GPU overhead. |
+| A3 | **Resilient SafeMicrophone** | ✅ **DONE** | Custom `SafeMicrophone` wrapper guarding stream closures, preventing `NoneType.close()` crashes during device dropouts or index switches. |
+| A4 | **Follow-up Conversational Loop** | ✅ **DONE** | Automatic 8-second listening window after responses for natural back-and-forth dialogue without needing repeated wake words. |
+| A5 | **Real-Time Barge-In (Full Duplex)** | 📋 **PLANNED** | Acoustic echo cancellation and continuous microphone streaming allowing the user to speak while Priya is speaking, immediately cutting Priya's audio. |
+| A6 | **Voice Pitch & Emotion Modulation** | ⚡ **IN PROGRESS** | Modulating Priya's TTS pitch, rate, and volume dynamically based on her emotional state (excited, sleepy, annoyed, playful). |
+
+---
+
+### Category B: Operating System Orchestration & Hardware Telemetry
+| ID | Capability | Status | Description & Priya Implementation |
+| :--- | :--- | :---: | :--- |
+| B1 | **Dynamic App & Browser Control** | ✅ **DONE** | Launches any installed Windows application or URL dynamically (`open chrome`, `launch vscode`, `open then` conversational context). |
+| B2 | **OS Media & Audio Governor** | ✅ **DONE** | Volume setting (`volume 50%`, `mute`, `unmute`), media playback (`play`, `pause`, `next track`, `previous track`). |
+| B3 | **System Telemetry & Vitals** | ✅ **DONE** | CPU usage %, RAM consumption %, Battery % & charging status, active process discovery. |
+| B4 | **Process Termination (Task Killer)** | ✅ **DONE** | Targeted PID / process name termination (`kill chrome`, `close spotify`). |
+| B5 | **Display & Power Governor** | ⚡ **IN PROGRESS** | Screen brightness adjustment, multi-monitor configuration, night light toggle, power profile switching (Performance vs Battery Saver). |
+| B6 | **Arbitrary Shell Execution (Host Guardian)** | ⚡ **IN PROGRESS** | Sandboxed & elevated execution of arbitrary PowerShell/CMD commands with live output streaming to Web HUD. |
+| B7 | **Emergency Blue-Screen & Memory Flush** | 📋 **PLANNED** | Automatic RAM cache defragmentation and rogue thread termination when memory hits 95%. |
+
+---
+
+### Category C: Cyberwarfare, Whole-Web OSINT & Reconnaissance
+| ID | Capability | Status | Description & Priya Implementation |
+| :--- | :--- | :---: | :--- |
+| C1 | **Open-Web Search & Dossier Compiler** | ⚡ **IN PROGRESS** | DuckDuckGo / SearXNG / Google search scraping extracting top web snippets and synthesizing an instant intelligence report on any topic. |
+| C2 | **Digital Footprint (Sherlock OSINT)** | ⚡ **IN PROGRESS** | Checking user handles across 400+ public platforms (GitHub, Twitter, Reddit, Instagram, Hackerrank, LeetCode, Telegram) rather than a limited 7-site list. |
+| C3 | **Network & Wi-Fi Sentinel** | 📋 **PLANNED** | Scanning local Wi-Fi SSID, signal strength, ARP table connected devices, public IP, DNS leak test, and open port diagnostic. |
+| C4 | **Breach & Credential Leak Alert** | 📋 **PLANNED** | Checking email addresses against public breach databases (HaveIBeenPwned API) to verify if Boss's credentials appeared in recent paste dumps. |
+| C5 | **Google Dorking Engine** | 📋 **PLANNED** | Generating and executing automated search dorks (`filetype:pdf`, `site:edu`, `intitle:"index of"`) for research papers and academic syllabi. |
+
+---
+
+### Category D: Situational Ethics & The "Protocol Override" Engine
+| ID | Capability | Status | Description & Priya Implementation |
+| :--- | :--- | :---: | :--- |
+| D1 | **Risk & Security Advisory** | ⚡ **IN PROGRESS** | When asked to perform high-risk actions (deleting folders, modifying system files, aggressive scraping), Priya warns: *"Boss, doing this might cause irreversible data loss or trigger network alerts. Are you certain?"* |
+| D2 | **Stark Authorization Override** | ⚡ **IN PROGRESS** | Upon receiving explicit confirmation (*"Override protocol"*, *"I authorize it"*, *"Proceed anyway"*), Priya bypasses the warning and executes immediately with full tactical confirmation. |
+| D3 | **Protocol "Lockdown"** | ⚡ **IN PROGRESS** | Instantly locks Windows workstation (`LockWorkStation`), mutes all audio, blanks screens, and waits for password. |
+| D4 | **Protocol "Clean Sweep"** | ⚡ **IN PROGRESS** | Clears Windows clipboard, wipes temporary voice files (`temp_*.mp3`), flushes browser cache directories, and clears terminal command history. |
+| D5 | **Protocol "Deep Focus"** | ⚡ **IN PROGRESS** | Closes distracting apps (WhatsApp, social browsers), opens VS Code / terminal, sets volume to 25%, starts lo-fi coding audio, and puts Priya into silent companion mode. |
+| D6 | **Protocol "Code Red" (Emergency Dump)** | 📋 **PLANNED** | In emergency or system crash, automatically commits all dirty code in active projects and pushes to a private recovery branch on GitHub. |
+
+---
+
+### Category E: Omni-Channel Stealth Communications
+| ID | Capability | Status | Description & Priya Implementation |
+| :--- | :--- | :---: | :--- |
+| E1 | **Ghost Mode WhatsApp Interception** | ✅ **DONE** | Reads unread messages and active chat messages via Windows UIAutomation COM tree with **0 blue ticks / 0 read receipts**. |
+| E2 | **Contact-Specific Query Routing** | ✅ **DONE** | Directly answers queries like *"What did Shreyashree say?"* or *"Any messages from FaceOff?"*. |
+| E3 | **Autonomous Email Composer** | ✅ **DONE** | Generates contextual subjects and polished email bodies, opening Gmail compose or default mail client. |
+| E4 | **Telegram Desktop & Discord Ghost Interception** | 📋 **PLANNED** | Extending UIAutomation and background hooks to inspect Telegram Desktop and Discord DMs without triggering online status. |
+| E5 | **Android Phone Synchronization (ADB/Push)** | 📋 **PLANNED** | Connecting Priya to Shaan's Android phone over local Wi-Fi / ADB: reading incoming SMS, battery percentage, and initiating phone calls hands-free. |
+| E6 | **Voice Mimicry & Audio Spoofing** | 📋 **PLANNED** | Generating custom short audio snippets replicating vocal profiles for fun or authorized telephone responses. |
+
+---
+
+### Category F: Autonomous Software Engineering & Academic Lab Solver
+| ID | Capability | Status | Description & Priya Implementation |
+| :--- | :--- | :---: | :--- |
+| F1 | **Autonomous Project Architect** | ✅ **DONE** | Generates complete, multi-file codebases, folder trees, virtualenvs, and launches Antigravity IDE / VS Code automatically. |
+| F2 | **Clipboard Code Introspection & Diagnostics** | ✅ **DONE** | Reads code copied to clipboard, analyzes syntax errors, and explains fixes aloud. |
+| F3 | **B.Sc. CS Multi-Language Toolchain** | ⚡ **IN PROGRESS** | Native support for compiling and running C/C++ (`gcc`/`g++`), Java (`javac`), and Python scripts directly from voice, returning console outputs. |
+| F4 | **DSA Problem Solver & Visualizer** | 📋 **PLANNED** | Generating step-by-step algorithms, complexity analyses ($O(N \log N)$), and ASCII / Mermaid diagrams for Trees, Graphs, and Dynamic Programming. |
+| F5 | **Automated Git Command Officer** | ⚡ **IN PROGRESS** | Checking git status, staging, creating branches, and (only upon explicit voice confirmation) committing and pushing to GitHub. |
+| F6 | **LaTeX & College Assignment Formatter** | 📋 **PLANNED** | Converting markdown notes into publication-ready PDF and LaTeX documents for college lab submissions. |
+
+---
+
+### Category G: Computer Vision & Ambient Workspace Awareness
+| ID | Capability | Status | Description & Priya Implementation |
+| :--- | :--- | :---: | :--- |
+| G1 | **Webcam Face Recognition (Boss Identification)** | 📋 **PLANNED** | OpenCV facial embedding scanner that recognizes Shaan when he sits down at the desk, greeting him personalized: *"Welcome back, Boss."* |
+| G2 | **Intruder & Shoulder-Surfing Warning** | 📋 **PLANNED** | Alerts Shaan if an unauthorized person walks into the webcam frame behind him while he is working. |
+| G3 | **Posture & Ergonomic Health Sentinel** | 📋 **PLANNED** | MediaPipe pose detector warning Shaan if he has been slouching or leaning forward for more than 30 minutes. |
+| G4 | **Screen OCR & Compiler Error Inspector** | 📋 **PLANNED** | Captures active window screenshots and uses multimodal OCR to read compiler errors or textbook diagrams without manual copy-pasting. |
+
+---
+
+### Category H: Multi-Provider Brain & Offline Resilience
+| ID | Capability | Status | Description & Priya Implementation |
+| :--- | :--- | :---: | :--- |
+| H1 | **Gemini 3 Flash Preview Master Brain** | ✅ **DONE** | Primary high-speed reasoning engine for intent parsing, conversational dialogue, and project structuring. |
+| H2 | **Multi-Model Groq Failover** | ✅ **DONE** | Zero-downtime failover to Groq (`openai/gpt-oss-120b`, `qwen/qwen3.8-27b`) when Gemini hits quota or network limits. |
+| H3 | **Offline Local Edge Brain (Ollama / GGUF)** | 📋 **PLANNED** | Automatic failover to a lightweight local quantized model (e.g. Qwen-2.5-Coder-3B or Llama-3.2-3B via Ollama) when internet is completely disconnected. |
+| H4 | **Long-Term Memory Graph & Semantic Search** | ✅ **DONE** | PostgreSQL `priya_db` tracking user profiles, preferences, conversation logs, and dynamic mood/patience engine. |
+| H5 | **pgvector Semantic Memory Retrieval** | 📋 **PLANNED** | Vector embeddings allowing Priya to remember technical concepts, past bug fixes, and conversations from weeks ago. |
+
+---
+
+### Category I: Domotics & Smart Room Integration
+| ID | Capability | Status | Description & Priya Implementation |
+| :--- | :--- | :---: | :--- |
+| I1 | **Smart RGB Mood Lighting (Tuya / ESP32)** | 📋 **PLANNED** | Syncing desk RGB lights to Priya’s emotional state (Emerald for Priya, Cobalt for Priyansh, Pulsing Amber during compilation, Red on error). |
+| I2 | **Smart Plug & AC/Fan Automation** | 📋 **PLANNED** | Home Assistant / MQTT commands to toggle room fan or monitor power usage of the workstation. |
+
+---
+
+## 5. Complete Testing Guide: Real Commands to Test Every Single Feature
+
+To test Priya systematically across all currently active and upcoming capabilities, use these exact commands (via Microphone Voice or Web HUD Chat):
+
+### 5.1 Conversational, Personality & Audio
+- `"Hello Priya, how are you today?"` -> Tests multi-provider brain, Edge-TTS audio, and initial greeting.
+- `"Switch to Priyansh"` -> Tests persona transition, voice shift to Prabhat, and cobalt UI theme.
+- `"Who is your boss?"` -> Tests long-term memory retrieval (`priya_db` user profile: Shreyans Dey / Shaan).
+- `"I am not telling you anything because you are a kid"` -> Tests conversational wit, handling negative sentiment, and patience decay.
+- `"Tell me a sarcastic joke about C pointers"` -> Tests persona humor and programming domain knowledge.
+
+### 5.2 Operating System & Media Control
+- `"Set volume to 40 percent"` -> Sets Windows master audio volume.
+- `"Mute audio"` / `"Unmute audio"` -> Toggles audio mute state.
+- `"Open Chrome"` / `"Launch VS Code"` -> Tests application opening.
+- `"Open then"` -> Tests contextual follow-up (opens previously discussed app).
+- `"What is my battery level?"` -> Tests hardware battery query.
+- `"Check system vitals"` -> Returns CPU usage %, RAM %, and battery state.
+- `"Kill Spotify"` -> Terminates target process.
+
+### 5.3 Ghost Mode & Communications
+- `"Read my messages"` -> Scans WhatsApp via UIAutomation with zero read receipts.
+- `"What did Shreyashree say?"` -> Filters latest WhatsApp messages for contact `Shreyashree Di`.
+- `"Compose an email to my professor asking for an assignment extension"` -> Auto-generates subject and professional academic body and opens mail client.
+
+### 5.4 Software Engineering & Project Architect
+- `"Build me a python snake game with visualization"` -> Creates project directory, writes Python files, sets up environment, and opens IDE.
+- `"Check my clipboard for bugs"` -> Copies code from clipboard, parses AST, and explains syntax errors.
+- `"Explain the difference between a process and a thread in operating systems"` -> Tests academic CS teaching mode.
+
+### 5.5 Protocols & Tactical Overrides (In Progress)
+- `"Initiate protocol deep focus"` -> Closes distractions, launches IDE, starts lo-fi music.
+- `"Protocol lockdown"` -> Locks Windows workstation and mutes audio.
+- `"Protocol clean sweep"` -> Flushes clipboard, temp voice caches, and browser temp.
+- `"Run a full OSINT search on username shreyans_dey"` -> Executes multi-platform open-web search.
+
+---
+
+## 6. Development Phasing Roadmap
 
 ```mermaid
 flowchart TD
-    A[User Voice Command] --> B{Priya Protocol Engine}
-    B -->|Protocol Lockdown| C[Lock Windows, Mute Audio, Blank Monitors]
-    B -->|Protocol Clean Sweep| D[Flush Browser Cache, Clear Clipboard, Wipe Temp Files]
-    B -->|Protocol Deep Focus| E[Close Social Apps, Launch VS Code, Start Lo-Fi, Mute Notifications]
-    B -->|Protocol Sentinel| F[Activate Webcam Eye Gaze, Monitor Screen for Syntax Errors]
-    B -->|Protocol Veronica / Emergency| G[Kill Runaway High-CPU Processes, Flush RAM, Backup Code to GitHub]
+    P1[Phase 1: Stabilization & Ghost/OSINT Parity] --> P2[Phase 2: Protocol Engine & Hardware Governors]
+    P2 --> P3[Phase 3: Multimodal Vision & Academic Lab Engine]
+    P3 --> P4[Phase 4: Full-Duplex Audio & Edge Offline Brain]
+    P4 --> P5[Phase 5: Physical Domotics & Mobile Uplink]
 ```
 
-### Protocol Specifications for Priya:
-1. **Protocol "Deep Focus"**:
-   - Closes WhatsApp, Instagram, and entertainment tabs.
-   - Launches VS Code and PowerShell terminal.
-   - Sets system volume to 30% and starts a coding lo-fi stream.
-   - Puts Priya into silent companion mode (speaks only if code syntax breaks).
-2. **Protocol "Lockdown"**:
-   - Instantly locks the Windows workstation (`ctypes.windll.user32.LockWorkStation()`).
-   - Mutes all speakers.
-   - Blank screens and sends a stealth push notification to Shaan's phone.
-3. **Protocol "Clean Sweep"**:
-   - Clears clipboard memory.
-   - Flushes temporary download cache and browser cookies.
-   - Erases temporary voice scratch files and clears terminal history.
-4. **Protocol "Sentinel"**:
-   - Activates proactive screen monitoring.
-   - Monitors active window title, CPU/RAM thresholds, and detects runtime crashes before Shaan notices them.
-5. **Protocol "Veronica" (Emergency System Recovery)**:
-   - Detects runaway memory leaks (RAM > 90% or CPU > 95%).
-   - Identifies rogue processes and terminates them.
-   - Automatically commits and pushes active code workspace to GitHub to prevent data loss.
+1. **Phase 1 (Immediate Sprint)**:
+   - Stabilize whole-web OSINT crawler in `backend/libraries/osint.py` (replacing static list with dynamic multi-platform & open-web scraping).
+   - Solidify Ghost Mode message extraction for all WhatsApp Desktop layout variations.
+   - Refine Project Architect one-shot execution without redundant prompting.
+
+2. **Phase 2 (Protocol Engine & System Overrides)**:
+   - Create `backend/libraries/protocols.py` implementing `Deep Focus`, `Lockdown`, and `Clean Sweep`.
+   - Implement the "Situational Override" gatekeeper (safety warning + boss confirmation bypass).
+
+3. **Phase 3 (Vision & Academic CS Lab Tools)**:
+   - Lightweight OpenCV webcam watcher for posture alerts and face identification.
+   - Screen OCR tool for compiler errors.
+   - C/C++ and Java automated runner with diagnostic compiler flag assistance.
+
+4. **Phase 4 (Full Duplex & Offline Edge)**:
+   - Real-time audio barge-in (interruption detection).
+   - Local Ollama fallback for 100% offline voice operation.
+
+5. **Phase 5 (Domotics & Phone Bridge)**:
+   - Local smart RGB desk lighting sync via MQTT/Tuya.
+   - Android phone sync over local Wi-Fi.
 
 ---
-
-## 5. Phased Engineering Roadmap to Parity
-
-### Phase 1: High-Priority Communication & Native Protocols (Next)
-- Implement `backend/libraries/protocols.py` with `Protocol Deep Focus`, `Protocol Lockdown`, and `Protocol Clean Sweep`.
-- Direct Gmail REST API integration with OAuth 2.0 to read email summaries and send drafts without opening browser tabs.
-- Expand `ghost_notifications.py` to support Telegram Desktop and Discord DMs.
-
-### Phase 2: Computer Vision & Ambient Workspace Awareness
-- Add optional lightweight OpenCV webcam sentinel for:
-  - Face recognition (greeting Shaan when he sits down).
-  - Posture and eye-strain alerts (warning when staring at screens for 90+ minutes).
-- Screen VLM / OCR inspection: Priya reads compiler errors and active IDE windows directly without manual copying.
-
-### Phase 3: Autonomous GUI Computer Use
-- Windows Accessibility Tree + UI automation agent.
-- Ability to execute multi-step workflows: *"Download the latest PDF assignment from Vidyamandira portal, extract the zip, and open it in VS Code."*
-
-### Phase 4: Mobile & Domotics Uplink
-- Secure WebSocket / Telegram Bot gateway connecting Priya to Shaan's smartphone.
-- Smart room integration (Home Assistant / Tuya / MQTT) for room lighting and fan controls.
+*End of Blueprint. Maintained and continuously updated as Priya evolves toward full cyber-physical parity.*
