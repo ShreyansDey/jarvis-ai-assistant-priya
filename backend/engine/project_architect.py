@@ -123,8 +123,8 @@ def build_and_run_project(user_reply: str) -> str:
         session["is_awaiting_details"] = False
         return "I need a Gemini API key configured to architect and generate projects."
 
-    original_prompt = session["pending_request"]
-    default_lang = session["detected_language"]
+    original_prompt = session.get("pending_request") or user_reply
+    default_lang = session.get("detected_language") or detect_language(user_reply)
 
     system_instruction = (
         f"You are an elite Senior Software Architect AI for {USER_NAME}.\n"
