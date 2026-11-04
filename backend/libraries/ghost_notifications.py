@@ -147,8 +147,27 @@ def _parse_whatsapp_item(raw_name: str) -> Optional[dict]:
         else:
             timestamp_weight = 5000
 
-        contact = before_time
-        msg_body = after_time
+        # Disambiguate contact vs message body based on where timestamp was placed
+        if after_time:
+            contact = before_time
+            msg_body = after_time
+        else:
+            # Time was at the end! before_time contains contact and message
+            if ":" in before_time:
+                c_p, m_p = before_time.split(":", 1)
+                contact = c_p.strip()
+                msg_body = m_p.strip()
+            elif "," in before_time:
+                c_parts = [p.strip() for p in before_time.split(",") if p.strip()]
+                contact = c_parts[0]
+                msg_body = ", ".join(c_parts[1:])
+            elif "|" in before_time:
+                c_parts = [p.strip() for p in before_time.split("|") if p.strip()]
+                contact = c_parts[0]
+                msg_body = " | ".join(c_parts[1:])
+            else:
+                contact = before_time
+                msg_body = ""
         sender = contact
 
         if ":" in msg_body:
@@ -236,15 +255,19 @@ def scan_whatsapp_desktop() -> List[Dict[str, str]]:
             try:
                 name = (item.CurrentName or "").strip()
 
-                # If name is empty, inspect child text elements (50020 = Text)
-                if not name:
-                    cond_text = uia.CreatePropertyCondition(mod.UIA_ControlTypePropertyId, 50020)
-                    text_elems = item.FindAll(mod.TreeScope_Children, cond_text)
-                    child_texts = [text_elems.GetElement(j).CurrentName.strip() for j in range(text_elems.Length) if text_elems.GetElement(j).CurrentName]
-                    if child_texts:
-                        name = " ".join(child_texts)
+                # Always inspect descendant text elements (50020 = Text) to get complete child snippet
+                cond_text = uia.CreatePropertyCondition(mod.UIA_ControlTypePropertyId, 50020)
+                text_elems = item.FindAll(mod.TreeScope_Descendants, cond_text)
+                child_texts = [text_elems.GetElement(j).CurrentName.strip() for j in range(text_elems.Length) if text_elems.GetElement(j).CurrentName]
 
-                parsed = _parse_whatsapp_item(name)
+                parsed = None
+                # If child text elements provide structured details (name, time, message), combine them
+                if len(child_texts) >= 2:
+                    combined = " | ".join(child_texts)
+                    parsed = _parse_whatsapp_item(combined)
+
+                if not parsed or parsed.get("preview") == "Chat open":
+                    parsed = _parse_whatsapp_item(name)
                 if parsed:
                     contact_key = parsed["contact"].lower().strip()
                     # Deduplicate: only record each unique contact once with their latest message
@@ -513,6 +536,25 @@ def announce_ghost_messages(query: str = "") -> str:
             f"I checked {target_app} in ghost mode, Boss. {target_app} isn't currently open on your screen or browser right now. "
             f"Say 'Open {target_app}' if you'd like me to launch it for you!"
         )
+
+    # 0. Check if user asked about a specific contact by name (e.g. "what did Shreyashree say", "check Sam")
+    for m in all_raw:
+        c_name = m.get("contact", "").lower()
+        s_name = m.get("sender", "").lower()
+        first_word = c_name.split()[0] if c_name else ""
+        if (first_word and len(first_word) >= 3 and first_word in q) or (c_name and c_name in q) or (s_name and s_name in q):
+            contact = m.get("contact", "your contact")
+            sender = m.get("sender") or contact
+            preview = m.get("preview", "")
+            time_str = m.get("time", "recently")
+            app = m.get("app", "WhatsApp")
+            is_out = m.get("is_outgoing", False)
+            if is_out:
+                return f"In your chat with {contact} on {app}, your last message around {time_str} was: '{preview}'."
+            elif sender and sender != contact and sender != "You":
+                return f"On {app}, in {contact}, {sender} messaged at {time_str} saying: '{preview}'."
+            else:
+                return f"On {app}, {contact} messaged at {time_str} saying: '{preview}'."
 
     # 1. WHOM DID I MESSAGE LAST (Outgoing)
     is_asking_last_sent = any(k in q for k in [
