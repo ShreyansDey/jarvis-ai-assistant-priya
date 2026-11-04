@@ -7,7 +7,7 @@ from dotenv import load_dotenv
 # Load environment variables from .env file
 load_dotenv()
 GEMINI_API_KEY = os.getenv("GEMINI_API_KEY")
-GEMINI_MODEL = os.getenv("GEMINI_MODEL", "gemini-2.5-flash")
+GEMINI_MODEL = os.getenv("GEMINI_MODEL", "gemini-3-flash-preview")
 GROQ_API_KEY = os.getenv("GROQ_API_KEY")
 USER_NAME = os.getenv("USER_NAME", "Boss")
 
@@ -25,7 +25,7 @@ def call_groq_llm(system_prompt: str, user_prompt: str, json_mode: bool = False,
     }
 
     # Models supported on Groq
-    candidate_models = ["llama-3.3-70b-versatile", "llama-3.1-8b-instant"]
+    candidate_models = ["openai/gpt-oss-120b", "qwen/qwen3.8-27b", "openai/gpt-oss-20b"]
 
     for model_name in candidate_models:
         payload = {
