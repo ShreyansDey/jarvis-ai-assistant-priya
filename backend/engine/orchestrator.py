@@ -9,6 +9,7 @@ from libraries.wakewords import WAKE_WORDS
 from engine.project_architect import is_in_project_mode, is_in_interactive_program_mode
 
 _state_callback = None
+_dialogue_callback = None
 _is_engine_awake = False
 
 
@@ -18,6 +19,12 @@ from engine.persona_manager import (
     get_active_greeting,
     switch_persona
 )
+
+def set_dialogue_callback(callback):
+    """Registers dialogue listener for Web HUD chat feed synchronization: fn(sender: str, text: str)."""
+    global _dialogue_callback
+    _dialogue_callback = callback
+
 
 def set_state_callback(callback):
     """Registers state listener for UI synchronization: fn(mode: str, caption: str, metadata: dict)."""
@@ -40,6 +47,14 @@ def is_engine_awake() -> bool:
     """Returns True if Priya is actively awake in follow-up listening mode."""
     global _is_engine_awake
     return _is_engine_awake
+
+
+def _notify_dialogue(sender: str, text: str):
+    if _dialogue_callback:
+        try:
+            _dialogue_callback(sender, text)
+        except Exception:
+            pass
 
 
 def _notify(mode: str, caption: str = "", metadata: dict = None):
@@ -139,6 +154,7 @@ def start_priya():
                     _notify("thinking", "Processing speech...")
                     text_heard = r.recognize_google(audio).lower()
                     print(f"\n[You]: {text_heard}", flush=True)
+                    _notify_dialogue("user", text_heard)
                     _printed_state = "processing"
                     _notify("thinking", f'Heard: "{text_heard}"', {"heard": text_heard, "from_terminal": True})
 
@@ -181,7 +197,9 @@ def start_priya():
                         "open whatsapp", "open then", "open it", "launch it", "have opened", "already opened",
                         "opened it", "i opened", "opened on desktop",
                         # Named tactical protocols bypass
-                        "protocol", "deep focus", "lockdown", "clean sweep", "veronica"
+                        "protocol", "deep focus", "lockdown", "clean sweep", "veronica",
+                        # Project Architect bypass
+                        "build me", "build a", "create a project", "create project", "architect project", "make a python", "build python", "build a python", "make me a", "make a game", "build a game"
                     ]):
                         process_command(text_heard)
                         set_engine_awake(True)
