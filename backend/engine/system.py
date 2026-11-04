@@ -137,7 +137,8 @@ def close_application(command: str) -> str:
     """Terminates recognized desktop programs."""
     for name, binary in APPS.items():
         if name in command:
-            proc_name = binary if binary.endswith(".exe") else f"{binary}.exe"
+            clean_bin = binary.replace("start ", "").replace(":", "").strip()
+            proc_name = clean_bin if clean_bin.endswith(".exe") else f"{clean_bin}.exe"
             try:
                 subprocess.run(f"taskkill /f /im {proc_name}", shell=True, capture_output=True)
                 return f"Closed {name.title()}."
