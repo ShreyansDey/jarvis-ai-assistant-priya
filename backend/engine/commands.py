@@ -150,6 +150,12 @@ def process_command(command: str):
 
     # Trigger: Project / Program Creation (Any phrase like 'build a python desktop app' or 'make the project')
     if is_project_request(command):
+        words = command.strip().split()
+        if len(words) >= 4 and any(spec in command.lower() for spec in ["snake", "game", "calculator", "app", "bot", "tool", "website", "dashboard", "visualisation", "visualization", "desktop app"]):
+            speak("Got your instructions! Architecting your project and opening Antigravity IDE now...")
+            result = build_and_run_project(command)
+            speak(result)
+            return
         speak(initiate_project_workflow(command))
         return
 
