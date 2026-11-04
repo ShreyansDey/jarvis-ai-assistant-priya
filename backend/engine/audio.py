@@ -181,8 +181,32 @@ def speak(text: str):
             _notify_speech(False, "")
 
 
-def get_microphone() -> sr.Microphone:
+class SafeMicrophone(sr.Microphone):
+    """Defensive subclass of sr.Microphone preventing AttributeError on uninitialized streams."""
+    def __enter__(self):
+        super().__enter__()
+        if self.stream is None:
+            raise RuntimeError("Microphone audio stream could not be opened.")
+        return self
+
+    def __exit__(self, exc_type, exc_val, exc_tb):
+        if self.stream is not None:
+            try:
+                self.stream.close()
+            except Exception:
+                pass
+        self.stream = None
+        if hasattr(self, "audio") and self.audio is not None:
+            try:
+                self.audio.terminate()
+            except Exception:
+                pass
+            self.audio = None
+
+
+def get_microphone() -> SafeMicrophone:
     """Automatically selects Bluetooth earphones if connected, otherwise falls back to PC mic."""
+    selected_index = None
     try:
         mic_names = sr.Microphone.list_microphone_names()
         for index, name in enumerate(mic_names):
@@ -191,19 +215,11 @@ def get_microphone() -> sr.Microphone:
                 any(keyword in name_lower for keyword in ["headset", "bluetooth", "hands-free", "hp ro11"])
                 and "bthhfenum" not in name_lower
             ):
-                # Verify device is active and can be opened
-                try:
-                    m = sr.Microphone(device_index=index)
-                    with m as source:
-                        pass
-                    return m
-                except Exception:
-                    pass
+                selected_index = index
+                break
     except Exception:
         pass
 
-    return sr.Microphone()
-
-
+    return SafeMicrophone(device_index=selected_index)
 if __name__ == "__main__":
     speak("Hey Boss! Testing natural expressive speech with zero cuts.")
