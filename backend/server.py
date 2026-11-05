@@ -92,9 +92,19 @@ def broadcast_state(mode: str, caption: str = "", metadata: dict = None):
         except Exception:
             pass
 
+_dialogue_history = []
+MAX_DIALOGUE_HISTORY = 40
+
 def broadcast_dialogue(sender: str, text: str):
-    """Broadcasts dialogue bubbles to all connected Web HUD clients."""
-    global server_loop
+    """Broadcasts dialogue bubbles to all connected Web HUD clients and buffers history."""
+    global server_loop, _dialogue_history
+    if text and text.strip():
+        clean_text = text.strip()
+        if not _dialogue_history or _dialogue_history[-1].get("text") != clean_text:
+            _dialogue_history.append({"sender": sender, "text": clean_text})
+            if len(_dialogue_history) > MAX_DIALOGUE_HISTORY:
+                _dialogue_history.pop(0)
+
     if manager.active_connections and server_loop and server_loop.is_running():
         try:
             asyncio.run_coroutine_threadsafe(
@@ -255,13 +265,27 @@ async def execute_command(req: CommandRequest):
     set_engine_awake(True)
 
     broadcast_state("thinking", f'Thinking: "{cmd}"', {"heard": cmd})
-    import threading
-    from engine.commands import process_command
-    threading.Thread(target=process_command, args=(cmd,), daemon=True).start()
 
+    # Capture replies during execution to guarantee delivery even if WebSocket reconnects
+    captured_replies = []
+    def _speech_capture(spoken_text: str):
+        if spoken_text and spoken_text.strip():
+            captured_replies.append(spoken_text.strip())
+
+    from engine.audio import register_speech_listener, unregister_speech_listener
+    register_speech_listener(_speech_capture)
+    try:
+        from engine.commands import process_command
+        loop = asyncio.get_running_loop()
+        await loop.run_in_executor(None, process_command, cmd)
+    finally:
+        unregister_speech_listener(_speech_capture)
+
+    final_reply = " ".join(captured_replies) if captured_replies else "Executed command, Boss!"
     return {
         "status": "success",
-        "command": cmd
+        "command": cmd,
+        "reply": final_reply
     }
 
 @app.get("/api/status")
@@ -320,6 +344,17 @@ async def websocket_endpoint(websocket: WebSocket):
             "mood": mood.get("mood", "caring"),
             "mood_reason": mood.get("reason") or mood.get("mood_reason") or f"Ready to assist {USER_NAME}."
         }))
+
+        # Replay dialogue history to newly connected/refreshed client for seamless sync
+        for item in list(_dialogue_history):
+            try:
+                await websocket.send_text(json.dumps({
+                    "type": "dialogue",
+                    "sender": item["sender"],
+                    "text": item["text"]
+                }))
+            except Exception:
+                pass
 
         while True:
             data = await websocket.receive_text()
@@ -417,7 +452,10 @@ if os.path.exists(frontend_dir):
 
     @app.get("/app.js")
     async def serve_app_js():
-        return FileResponse(os.path.join(frontend_dir, "app.js"))
+        return FileResponse(
+            os.path.join(frontend_dir, "app.js"),
+            headers={"Cache-Control": "no-cache, no-store, must-revalidate"}
+        )
 
     @app.get("/priya")
     @app.get("/priya/")
@@ -446,22 +484,25 @@ if os.path.exists(frontend_dir):
     async def serve_priyansh_css():
         return FileResponse(os.path.join(priyansh_dir, "priyansh.css"))
 
-    @app.get("/index.html")
-    async def serve_legacy_index():
-        return FileResponse(os.path.join(priya_dir, "priya.html"))
-
-
 def run_server_in_thread(port: int = None):
     """Starts FastAPI uvicorn server in a background daemon thread."""
     import uvicorn
     import threading
 
     from engine.orchestrator import set_state_callback, set_dialogue_callback
-    from engine.persona_manager import register_persona_change_listener
+    from engine.persona_manager import register_persona_change_listener, get_active_persona_id
+    from engine.audio import set_speech_callback
 
     set_state_callback(broadcast_state)
     set_dialogue_callback(broadcast_dialogue)
     register_persona_change_listener(broadcast_persona_change)
+
+    def _sync_speech_handler(is_speaking: bool, text: str):
+        if is_speaking and text:
+            active_id = get_active_persona_id()
+            broadcast_dialogue(active_id, text)
+
+    set_speech_callback(_sync_speech_handler)
 
     p = port or SERVER_PORT
     config = uvicorn.Config(app, host=SERVER_HOST, port=p, log_level="warning")
