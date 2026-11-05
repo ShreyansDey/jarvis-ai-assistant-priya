@@ -362,6 +362,21 @@ def dispatch_autonomous_intent(user_command: str) -> dict:
         "}"
     )
 
+    global _gemini_intent_429_until
+    if "time" not in globals():
+        import time as _t
+    else:
+        _t = time
+
+    # If recently rate-limited (429), failover to Groq immediately without burning 2-second timeout
+    if hasattr(dispatch_autonomous_intent, "_429_until") and _t.time() < dispatch_autonomous_intent._429_until:
+        groq_raw = call_groq_llm(instruction, f"User command: \"{user_command}\"", json_mode=True)
+        if groq_raw:
+            try:
+                return json.loads(groq_raw)
+            except Exception:
+                pass
+
     payload = {
         "contents": [{"parts": [{"text": f"{instruction}\n\nUser command: \"{user_command}\""}]}],
         "generationConfig": {"responseMimeType": "application/json"}
@@ -370,6 +385,12 @@ def dispatch_autonomous_intent(user_command: str) -> dict:
         response = requests.post(url, json=payload, timeout=12)
         if response.status_code == 200:
             return json.loads(response.json()["candidates"][0]["content"]["parts"][0]["text"])
+        elif response.status_code == 429:
+            dispatch_autonomous_intent._429_until = _t.time() + 60.0
+            print("[Multi-Provider]: Gemini intent rate-limited (429). Fast failover to Groq...")
+            groq_raw = call_groq_llm(instruction, f"User command: \"{user_command}\"", json_mode=True)
+            if groq_raw:
+                return json.loads(groq_raw)
         else:
             print(f"[Multi-Provider]: Gemini intent error {response.status_code}. Failing over to Groq...")
             groq_raw = call_groq_llm(instruction, f"User command: \"{user_command}\"", json_mode=True)
