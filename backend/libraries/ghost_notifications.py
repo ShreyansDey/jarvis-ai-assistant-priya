@@ -33,38 +33,45 @@ def set_suggested_app(app: Optional[str]):
     _last_suggested_app = app
 
 def _is_whatsapp_window(w, mod) -> bool:
-    """Verifies that an accessibility element is an authentic WhatsApp desktop window."""
+    """Verifies that an accessibility element is an authentic WhatsApp desktop or web window."""
     try:
         name = (w.CurrentName or "").strip().lower()
+        if re.search(r'(?:\([0-9]+\)\s*)?whatsapp', name):
+            return True
         pid = w.CurrentProcessId
-
         try:
             p = psutil.Process(pid)
             p_name = p.name().lower()
+            if "whatsapp" in p_name:
+                return True
         except Exception:
-            p_name = ""
-
-        # 1. Direct WhatsApp process executable
-        if "whatsapp" in p_name:
-            return True
-
-        # 2. Windows 11 Store UWP / WinUI3 container hosting WhatsApp
-        if "applicationframehost" in p_name and name == "whatsapp":
-            return True
-
-        # 3. Exact title is 'whatsapp' and not a browser or developer tool
-        tools = ["chrome", "msedge", "firefox", "brave", "code", "devenv", "notepad"]
-        if name == "whatsapp" and not any(t in p_name for t in tools):
-            return True
-
+            pass
         return False
     except Exception:
         return False
 
 
+def _attach_to_desktop():
+    """Ensures background and worker threads are securely attached to the interactive user desktop."""
+    try:
+        import ctypes
+        user32 = ctypes.windll.user32
+        hwinsta = user32.OpenWindowStationW("WinSta0", False, 0x037F)
+        if hwinsta:
+            user32.SetProcessWindowStation(hwinsta)
+            hdesk = user32.OpenDesktopW("Default", 0, False, 0x01FF)
+            if hdesk:
+                user32.SetThreadDesktop(hdesk)
+                return hdesk
+    except Exception:
+        pass
+    return None
+
+
 def _get_uia_interface():
     """Lazily creates and returns the Windows UIAutomation COM interface."""
     try:
+        _attach_to_desktop()
         import comtypes.client
         mod = comtypes.client.GetModule("UIAutomationCore.dll")
         return comtypes.client.CreateObject(mod.CUIAutomation), mod
@@ -73,7 +80,7 @@ def _get_uia_interface():
 
 
 def _clean_message_gist(sender: str, text: str) -> str:
-    """Uses fast LLM reasoning or concise sentence boundary to summarize ANY long message into a crisp gist."""
+    """Uses fast sentence boundaries to summarize long messages cleanly without blocking on network."""
     if not text or text == "Chat open":
         return "Chat open"
 
@@ -81,20 +88,7 @@ def _clean_message_gist(sender: str, text: str) -> str:
     if len(clean_t) <= 65 and "\n" not in clean_t:
         return clean_t
 
-    # Attempt fast LLM summary via Groq / Gemini in ~250ms
-    try:
-        from engine.apis import call_groq_llm
-        prompt = (
-            f"Summarize this incoming message from {sender} into a single natural phrase under 12 words. "
-            f"Do not include quotes, prefixes, or intro phrases. Message: {clean_t[:400]}"
-        )
-        gist = call_groq_llm(system_prompt="You are Priya. Summarize messages concisely.", user_prompt=prompt, max_tokens=35)
-        if gist and len(gist.strip()) > 3:
-            return gist.strip().strip('"').strip("'")
-    except Exception:
-        pass
-
-    # Fast offline fallback: extract first sentence up to 75 characters
+    # Fast offline normalization: extract first sentence up to 75 characters
     first_thought = re.split(r'[.!?\n]+', clean_t)[0].strip()
     if len(first_thought) > 75:
         first_thought = first_thought[:72].rsplit(' ', 1)[0] + "..."
@@ -243,8 +237,8 @@ def _parse_whatsapp_item(raw_name: str) -> Optional[dict]:
 
 def scan_whatsapp_desktop() -> List[Dict[str, str]]:
     """
-    Scans WhatsApp Desktop for recent and unread messages using Windows UIAutomation.
-    Reads accessibility names / aria-labels from the conversation list.
+    Scans WhatsApp Desktop and WhatsApp Web for recent and unread messages using Windows UIAutomation.
+    Reads accessibility names / aria-labels from the conversation list across WinUI Desktop, WebView2, and PWA windows.
     STRICTLY NEVER focuses, clicks, or invokes items, guaranteeing NO blue ticks.
     """
     messages = []
@@ -253,53 +247,91 @@ def scan_whatsapp_desktop() -> List[Dict[str, str]]:
         return messages
 
     try:
-        root = uia.GetRootElement()
-        true_cond = uia.CreateTrueCondition()
-        all_wins = root.FindAll(mod.TreeScope_Children, true_cond)
+        import win32gui
+        wa_hwnds = []
 
-        whatsapp_win = None
-        for i in range(all_wins.Length):
-            w = all_wins.GetElement(i)
-            if _is_whatsapp_window(w, mod):
-                whatsapp_win = w
-                break
+        def enum_wa_cb(hwnd, _):
+            try:
+                title = win32gui.GetWindowText(hwnd).strip()
+                if "GDI+" in title or "Sink" in title:
+                    return True
+                if re.search(r'(?:\([0-9]+\)\s*)?whatsapp', title, re.IGNORECASE):
+                    wa_hwnds.append(hwnd)
+            except Exception:
+                pass
+            return True
 
-        if not whatsapp_win:
+        hdesk = _attach_to_desktop()
+        for _ in range(5):
+            try:
+                if hdesk:
+                    win32gui.EnumDesktopWindows(hdesk, enum_wa_cb, None)
+                else:
+                    win32gui.EnumWindows(enum_wa_cb, None)
+                if wa_hwnds:
+                    break
+            except Exception:
+                time.sleep(0.05)
+
+        target_elements = []
+        for hwnd in wa_hwnds:
+            try:
+                el = uia.ElementFromHandle(hwnd)
+                if el:
+                    target_elements.append(el)
+            except Exception:
+                pass
+
+        # Fallback to root children if no HWNDs captured
+        if not target_elements:
+            try:
+                root = uia.GetRootElement()
+                true_cond = uia.CreateTrueCondition()
+                all_wins = root.FindAll(mod.TreeScope_Children, true_cond)
+                for i in range(all_wins.Length):
+                    w = all_wins.GetElement(i)
+                    if _is_whatsapp_window(w, mod):
+                        target_elements.append(w)
+            except Exception:
+                pass
+
+        if not target_elements:
             return messages
 
-        # Find list items or data items inside WhatsApp window (50007 = ListItem, 50029 = DataItem)
         cond_list_item = uia.CreatePropertyCondition(mod.UIA_ControlTypePropertyId, 50007)
         cond_data_item = uia.CreatePropertyCondition(mod.UIA_ControlTypePropertyId, 50029)
         cond_or = uia.CreateOrCondition(cond_list_item, cond_data_item)
-        items = whatsapp_win.FindAll(mod.TreeScope_Descendants, cond_or)
 
         seen_contacts = set()
-        for i in range(min(items.Length, 35)):
-            item = items.GetElement(i)
+        for w in target_elements:
             try:
-                name = (item.CurrentName or "").strip()
-
-                # Always inspect descendant text elements (50020 = Text) to get complete child snippet
-                cond_text = uia.CreatePropertyCondition(mod.UIA_ControlTypePropertyId, 50020)
-                text_elems = item.FindAll(mod.TreeScope_Descendants, cond_text)
-                child_texts = [text_elems.GetElement(j).CurrentName.strip() for j in range(text_elems.Length) if text_elems.GetElement(j).CurrentName]
-
-                parsed = None
-                # If child text elements provide structured details (name, time, message), combine them
-                if len(child_texts) >= 2:
-                    combined = " | ".join(child_texts)
-                    parsed = _parse_whatsapp_item(combined)
-
-                if not parsed or parsed.get("preview") == "Chat open":
+                items = w.FindAll(mod.TreeScope_Descendants, cond_or)
+                for i in range(min(items.Length, 45)):
+                    item = items.GetElement(i)
+                    name = (item.CurrentName or "").strip()
+                    if not name or len(name) < 4:
+                        continue
                     parsed = _parse_whatsapp_item(name)
-                if parsed:
-                    contact_key = parsed["contact"].lower().strip()
-                    # Deduplicate: only record each unique contact once with their latest message
-                    if contact_key not in seen_contacts:
-                        seen_contacts.add(contact_key)
-                        messages.append(parsed)
+                    if not parsed or parsed.get("preview") == "Chat open":
+                        # Try child text elements
+                        try:
+                            cond_text = uia.CreatePropertyCondition(mod.UIA_ControlTypePropertyId, 50020)
+                            text_elems = item.FindAll(mod.TreeScope_Descendants, cond_text)
+                            child_texts = [text_elems.GetElement(j).CurrentName.strip() for j in range(text_elems.Length) if text_elems.GetElement(j).CurrentName]
+                            if len(child_texts) >= 2:
+                                parsed = _parse_whatsapp_item(" | ".join(child_texts))
+                        except Exception:
+                            pass
+
+                    if parsed:
+                        contact_key = parsed["contact"].lower().strip()
+                        if contact_key not in seen_contacts:
+                            seen_contacts.add(contact_key)
+                            messages.append(parsed)
             except Exception:
                 continue
+            if len(messages) >= 5:
+                break
 
         # Sort messages by recency weight descending so latest time comes first
         messages.sort(key=lambda m: m.get("timestamp_weight", 0), reverse=True)
@@ -460,18 +492,7 @@ def scan_browser_social_tabs() -> List[Dict[str, str]]:
                         "timestamp": time.time(),
                         "timestamp_weight": 95000
                     })
-                else:
-                    messages.append({
-                        "contact": "WhatsApp Web",
-                        "sender": "WhatsApp Web",
-                        "preview": "WhatsApp Web is active in your browser with no unread notifications.",
-                        "app": "WhatsApp",
-                        "time": "Active",
-                        "is_outgoing": False,
-                        "is_unread": False,
-                        "timestamp": time.time(),
-                        "timestamp_weight": 1000
-                    })
+
 
             # 2. Instagram Direct & Web (Matches "Instagram", "Inbox • Chats", "Direct •")
             is_ig = any(k in title.lower() for k in ["instagram", "inbox • chats", "direct • instagram", "direct messages"])
@@ -610,10 +631,11 @@ def announce_ghost_messages(query: str = "") -> str:
 
     # 2. WHO MESSAGED ME LAST (Incoming)
     is_asking_last_received = any(k in q for k in [
-        "who messaged me", "who texted me", "who sent me", "who messaged last",
-        "who texted last", "last message received", "latest message received",
-        "who wrote to me", "who pinged me", "who messaged", "for instagram", "on instagram",
-        "for insta", "on insta", "for telegram", "on telegram", "for whatsapp", "on whatsapp"
+        "who messaged me", "who messaged we", "who texted me", "who sent me", "who messaged last",
+        "who texted last", "last message received", "latest message received", "last message", "latest message",
+        "who wrote to me", "who pinged me", "who messaged", "who texted", "check message", "check messages",
+        "unread message", "unread messages", "recent message", "recent messages", "what message", "what messages",
+        "for instagram", "on instagram", "for insta", "on insta", "for telegram", "on telegram", "for whatsapp", "on whatsapp"
     ])
 
     if is_asking_last_received or target_app:
