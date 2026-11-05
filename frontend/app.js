@@ -69,7 +69,7 @@ document.addEventListener("DOMContentLoaded", () => {
     let isPriyaSpeaking = false;
     let ws = null;
     let wsAttempts = 0;
-    const MAX_WS_ATTEMPTS = 5;
+    let wsReconnectTimeout = null;
 
     // Lip-sync timing controller
     let lipSyncTimer = null;
@@ -392,7 +392,18 @@ document.addEventListener("DOMContentLoaded", () => {
                     method: "POST",
                     headers: { "Content-Type": "application/json" },
                     body: JSON.stringify(payload)
-                }).catch(() => {});
+                })
+                .then(r => r.json())
+                .then(data => {
+                    if (data && data.reply) {
+                        appendDialogueMessage(currentPersonaId, data.reply);
+                        setMode("speaking", `${currentPersonaName}: ${data.reply}`);
+                        setTimeout(() => {
+                            if (currentMode === "speaking") setMode("idle", captions.idle);
+                        }, Math.min(Math.max(data.reply.length * 50, 2000), 7000));
+                    }
+                })
+                .catch(() => {});
             }
         });
     }
@@ -450,8 +461,9 @@ document.addEventListener("DOMContentLoaded", () => {
 
     // 7. WebSocket Connection for Real-Time Sync
     function connectWebSocket() {
-        if (wsAttempts >= MAX_WS_ATTEMPTS) return;
-        wsAttempts++;
+        if (ws && (ws.readyState === WebSocket.OPEN || ws.readyState === WebSocket.CONNECTING)) {
+            return;
+        }
 
         try {
             const wsProto = window.location.protocol === "https:" ? "wss:" : "ws:";
@@ -461,6 +473,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
             ws.onopen = () => {
                 console.log("[Priya UI]: Connected to live FastAPI backend.");
+                wsAttempts = 0; // Reset retry counter on successful handshake
             };
 
             ws.onmessage = (event) => {
@@ -526,7 +539,10 @@ document.addEventListener("DOMContentLoaded", () => {
 
             ws.onclose = () => {
                 ws = null;
-                setTimeout(connectWebSocket, 3000);
+                wsAttempts++;
+                const delay = Math.min(1000 * Math.pow(1.5, Math.min(wsAttempts, 6)), 5000);
+                clearTimeout(wsReconnectTimeout);
+                wsReconnectTimeout = setTimeout(connectWebSocket, delay);
             };
 
             ws.onerror = () => {
@@ -534,7 +550,11 @@ document.addEventListener("DOMContentLoaded", () => {
                     try { ws.close(); } catch (_) {}
                 }
             };
-        } catch (_) {}
+        } catch (_) {
+            wsAttempts++;
+            clearTimeout(wsReconnectTimeout);
+            wsReconnectTimeout = setTimeout(connectWebSocket, 3000);
+        }
     }
 
     // Initialization
