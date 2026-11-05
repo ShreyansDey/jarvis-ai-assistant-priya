@@ -23,8 +23,27 @@ from engine.persona_manager import get_active_voice, get_active_persona_name, ge
 # Global lock to ensure thread-safe speech synthesis and playback
 _speech_lock = threading.Lock()
 _speech_callback = None
+_speech_listeners = []
+_last_spoken_text = ""
 _is_speaking_flag = False
 _speech_muted = False
+
+
+def register_speech_listener(listener):
+    """Registers a listener that receives spoken dialogue strings."""
+    if listener not in _speech_listeners:
+        _speech_listeners.append(listener)
+
+
+def unregister_speech_listener(listener):
+    """Removes a registered speech listener."""
+    if listener in _speech_listeners:
+        _speech_listeners.remove(listener)
+
+
+def get_last_spoken_text() -> str:
+    """Returns the most recent dialogue string spoken by the assistant."""
+    return _last_spoken_text
 
 
 def is_speaking() -> bool:
@@ -54,6 +73,15 @@ def set_speech_callback(callback):
 
 
 def _notify_speech(is_speaking: bool, text: str = ""):
+    global _last_spoken_text
+    if is_speaking and text:
+        _last_spoken_text = text
+        for listener in list(_speech_listeners):
+            try:
+                listener(text)
+            except Exception:
+                pass
+
     if _speech_callback:
         try:
             _speech_callback(is_speaking, text)
@@ -134,9 +162,11 @@ def speak(text: str):
         print(f"{speaker_name}: {safe_ascii}", flush=True)
     text = clean_text
 
+    # Immediately broadcast dialogue to Web HUD so text bubbles appear with zero lag
+    _notify_speech(True, text)
+
     if _speech_muted:
         import time
-        _notify_speech(True, text)
         time.sleep(min(len(text) * 0.04, 2.0))
         _notify_speech(False, "")
         return
