@@ -164,6 +164,12 @@ def speak(text: str):
 
     # Immediately broadcast dialogue to Web HUD so text bubbles appear with zero lag
     _notify_speech(True, text)
+    try:
+        from engine.orchestrator import _notify_dialogue
+        from engine.persona_manager import get_active_persona_id
+        _notify_dialogue(get_active_persona_id(), text)
+    except Exception:
+        pass
 
     if _speech_muted:
         import time
