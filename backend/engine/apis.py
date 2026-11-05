@@ -367,7 +367,7 @@ def dispatch_autonomous_intent(user_command: str) -> dict:
         "generationConfig": {"responseMimeType": "application/json"}
     }
     try:
-        response = requests.post(url, json=payload, timeout=8)
+        response = requests.post(url, json=payload, timeout=12)
         if response.status_code == 200:
             return json.loads(response.json()["candidates"][0]["content"]["parts"][0]["text"])
         else:
