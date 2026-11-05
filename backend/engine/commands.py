@@ -15,6 +15,7 @@ from libraries.applibrary import APPS
 from libraries.weather import get_weather
 from libraries.dictionary import get_word_definition
 from libraries.clipboard import get_clipboard_text
+from libraries.ghost_notifications import get_suggested_app, set_suggested_app
 from libraries.media_control import (
     play_pause_media,
     next_track,
@@ -292,20 +293,20 @@ def process_command(command: str):
         speak(close_application(command))
 
     # 3.5 User confirmation that an app was opened (e.g. "I have opened it in my desktop", "already opened", "opened it")
-    elif any(k in command for k in [
+    elif get_suggested_app() and any(k in command for k in [
         "have opened", "already opened", "opened it", "i opened", "opened on desktop",
         "opened in my desktop", "opened in desktop", "opened whatsapp", "opened instagram",
         "opened telegram", "khol diya", "open kar diya"
-    ]):
-        from libraries.ghost_notifications import announce_ghost_messages, get_suggested_app
-        # Contextual Memory: Re-check the exact app the user was just discussing
-        target_app = get_suggested_app() or "whatsapp"
+    ]) and not any(w in command for w in [".py", ".js", "file", "code", "orchestrator", "server", "main", "where to", "how to", "improve", "review"]):
+        from libraries.ghost_notifications import announce_ghost_messages
+        target_app = get_suggested_app()
+        set_suggested_app(None)
         app_label = target_app.capitalize()
         speak(f"Awesome Boss! Inspecting {app_label} in ghost mode now...")
         speak(announce_ghost_messages(f"check {target_app}"))
 
-    # 4. Opening apps & websites (imperative open or follow-up)
-    elif any(verb in command for verb in ["open", "launch", "start"]):
+    # 4. Opening apps & websites (strictly imperative open commands)
+    elif re.search(r'^(?:open|launch|start|go to)\s+', command.strip(), re.IGNORECASE) or (any(re.search(rf"\b{v}\b", command) for v in ["launch", "open"]) and any(app in command.lower() for app in APPS)):
         handle_open_command(command)
 
     # 5. Global Media Controls (Play, Pause, Resume, Next, Previous) - executed silently
@@ -405,6 +406,35 @@ def process_command(command: str):
     ]):
         from engine.revert_manager import revert_last_file_change
         speak(revert_last_file_change())
+
+    # 5.95 Code Review, Architecture Improvement & Follow-up
+    elif any(k in command for k in [
+        "check the entire codebase", "check codebase", "audit codebase", "audit our codebase",
+        "audit project", "other errors in our codebase", "errors in our codebase",
+        "errors in the codebase", "errors in our project", "find errors in the codebase",
+        "find bugs in the codebase", "scan codebase", "scan the codebase"
+    ]):
+        from engine.proactive_companion import audit_entire_codebase
+        speak(audit_entire_codebase(command))
+
+    elif any(k in command for k in [
+        "tell me how to do it", "how will i do it", "how do i do it", "ok tell me how to do it",
+        "tell me exactly where to do what", "where to do what", "where do i change what",
+        "where do i do what", "show me how to do it", "show me where to do what",
+        "give me the exact code", "where should i put it", "what lines do i change"
+    ]):
+        from engine.proactive_companion import handle_code_follow_up
+        speak(handle_code_follow_up(command))
+
+    elif any(k in command for k in [
+        "where to improve", "how to improve", "what to improve", "where do i improve",
+        "tell me where to improve", "tell me what to improve", "review code",
+        "review my code", "review file", "review orchestrator", "review server",
+        "improve code", "improve my code", "code review", "refactor code",
+        "refactor orchestrator", "how can i improve", "code improvement", "what should i improve"
+    ]):
+        from engine.proactive_companion import review_code_or_file
+        speak(review_code_or_file(command))
 
     # 6.0 Code Error Fixing & Syntax Diagnostics
     elif any(k in command for k in [
