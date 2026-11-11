@@ -90,8 +90,12 @@ def _notify_speech(is_speaking: bool, text: str = ""):
 
 
 def _get_emotional_vocal_style() -> tuple:
-    """Dynamically calculates vocal rate and pitch based on Priya's emotional state."""
+    """Dynamically calculates vocal rate and pitch based on active persona and emotional state."""
     try:
+        from engine.persona_manager import get_active_persona_id
+        if get_active_persona_id() == "priyansh":
+            return "+2%", "-1Hz"
+
         from engine.mood import get_current_mood
         mood_data = get_current_mood()
         mood = (mood_data.get("mood") or "caring").lower()
@@ -113,6 +117,8 @@ async def _generate_speech(text: str, output_path: str):
     """Neural voice synthesis with emotional inflection."""
     rate, pitch = _get_emotional_vocal_style()
     active_voice = get_active_voice()
+    speaker_name = get_active_persona_name()
+    print(f"[{speaker_name} TTS]: Synthesizing with voice='{active_voice}', rate='{rate}', pitch='{pitch}'", flush=True)
     communicate = edge_tts.Communicate(text, voice=active_voice, rate=rate, pitch=pitch)
     await communicate.save(output_path)
 
@@ -120,17 +126,19 @@ async def _generate_speech(text: str, output_path: str):
 def _synthesize_speech_sync(text: str, output_path: str):
     """
     High-fidelity Neural Speech Synthesis:
-    Uses Microsoft Natural Neural Voice (en-IN-NeerjaExpressiveNeural / en-IN-NeerjaNeural / en-IN-PrabhatNeural)
+    Uses Microsoft Natural Neural Voice (en-IN-NeerjaNeural / en-IN-PrabhatNeural)
     for natural, fluent human conversational speech with zero lag and zero cutting.
     """
     import concurrent.futures
     def _worker():
         try:
             asyncio.run(_generate_speech(text, output_path))
-        except Exception:
-            # Fallback to Neerja standard if Expressive is temporarily unreachable
+        except Exception as e:
+            # Fallback to standard neural voice matching active persona
             rate, pitch = _get_emotional_vocal_style()
-            communicate = edge_tts.Communicate(text, voice="en-IN-NeerjaNeural", rate=rate, pitch=pitch)
+            fallback_voice = "en-IN-PrabhatNeural" if get_active_persona_id() == "priyansh" else "en-IN-NeerjaNeural"
+            print(f"[Audio Synthesis Notice]: Primary synthesis failed ({e}). Attempting fallback with {fallback_voice}...", flush=True)
+            communicate = edge_tts.Communicate(text, voice=fallback_voice, rate=rate, pitch=pitch)
             asyncio.run(communicate.save(output_path))
 
     with concurrent.futures.ThreadPoolExecutor(max_workers=1) as executor:
@@ -216,11 +224,17 @@ def speak(text: str):
                 import pyttsx3
                 fb = pyttsx3.init()
                 voices = fb.getProperty("voices")
+                is_male = get_active_persona_id() == "priyansh"
                 for v in voices:
                     v_lower = v.name.lower()
-                    if "zira" in v_lower or "female" in v_lower or "eva" in v_lower or "hazel" in v_lower:
-                        fb.setProperty("voice", v.id)
-                        break
+                    if is_male:
+                        if any(k in v_lower for k in ["david", "male", "ravi", "george", "mark"]):
+                            fb.setProperty("voice", v.id)
+                            break
+                    else:
+                        if any(k in v_lower for k in ["zira", "female", "eva", "hazel", "heera"]):
+                            fb.setProperty("voice", v.id)
+                            break
                 fb.setProperty("rate", 175)
                 fb.say(text)
                 fb.runAndWait()
