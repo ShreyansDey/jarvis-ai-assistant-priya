@@ -12,20 +12,19 @@ if backend_dir not in sys.path:
 if project_root not in sys.path:
     sys.path.insert(0, project_root)
 
-# Standard package imports (clean in IDE, no red squiggly lines!)
-from backend.server import run_server_in_thread
-from backend.engine.orchestrator import start_priya
+# Bridge module identity BEFORE importing components
+import engine.persona_manager as _pm
+import engine.audio as _aud
+import engine.orchestrator as _orch
+import server as _srv
 
-# Bridge module identity so 'engine.*' and 'backend.engine.*' are identical in memory
-import backend.server as _srv
-import backend.engine.orchestrator as _orch
-import backend.engine.audio as _aud
-import backend.engine.persona_manager as _pm
+sys.modules['backend.engine.persona_manager'] = _pm
+sys.modules['backend.engine.audio'] = _aud
+sys.modules['backend.engine.orchestrator'] = _orch
+sys.modules['backend.server'] = _srv
 
-sys.modules['server'] = _srv
-sys.modules['engine.orchestrator'] = _orch
-sys.modules['engine.audio'] = _aud
-sys.modules['engine.persona_manager'] = _pm
+from server import run_server_in_thread
+from engine.orchestrator import start_priya
 
 if __name__ == "__main__":
     if sys.platform == "win32":
