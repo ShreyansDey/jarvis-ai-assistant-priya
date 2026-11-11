@@ -11,6 +11,7 @@ and Web HUD frontend templates.
 """
 
 import os
+import sys
 import json
 import random
 from datetime import datetime
@@ -246,6 +247,12 @@ def switch_persona(target: str) -> str:
         _config["active_persona"] = new_id
         _save_personas_config(_config)
         persona_data = _config["personas"][new_id]
+
+        # Synchronize all sys.modules aliases so every module in memory immediately sees the switch
+        for mod_name in ("engine.persona_manager", "backend.engine.persona_manager"):
+            mod = sys.modules.get(mod_name)
+            if mod and hasattr(mod, "_config") and isinstance(mod._config, dict):
+                mod._config["active_persona"] = new_id
 
     # Notify listeners (e.g. WebSocket server to broadcast to Web HUD)
     for listener in _listeners:
