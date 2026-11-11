@@ -389,13 +389,24 @@ def process_command(command: str):
         speak(set_syntax_sentinel(False))
 
     # 5.8 Persona & Voice Switching (Priya vs Priyansh)
-    elif any(k in command for k in [
-        "switch to priyansh", "switch to priya", "switch to boy", "switch to girl",
-        "switch to boy voice", "switch to girl voice", "switch to male voice",
-        "switch to female voice", "change voice to priyansh", "change voice to priya",
-        "change persona to priyansh", "change persona to priya", "become priyansh",
-        "become priya", "switch persona to priyansh", "switch persona to priya"
-    ]):
+    elif (
+        any(k in command for k in [
+            "switch to priyansh", "switch to priya", "change to priyansh", "change to priya",
+            "switch to boy", "switch to girl", "change to boy", "change to girl",
+            "switch to male", "switch to female", "change to male", "change to female",
+            "boy version", "girl version", "male version", "female version",
+            "priyansh mode", "priya mode", "become priyansh", "become priya",
+            "turn into priyansh", "turn into priya", "priyansh bano", "priya bano",
+            "switch voice to priyansh", "switch voice to priya",
+            "change voice to priyansh", "change voice to priya",
+            "switch persona to priyansh", "switch persona to priya",
+            "change persona to priyansh", "change persona to priya"
+        ])
+        or (
+            any(w in command for w in ["switch", "change", "convert", "turn", "become", "swap", "activate", "set"])
+            and any(p in command for p in ["priyansh", "priya", "boy", "girl", "male", "female", "brother", "guy", "ladka", "ladki"])
+        )
+    ):
         from engine.persona_manager import switch_persona
         speak(switch_persona(command))
 
@@ -610,6 +621,10 @@ def process_command(command: str):
             speak(get_weather(params.get("city", os.getenv("DEFAULT_CITY", "Kolkata"))))
         elif action == "get_definition":
             speak(get_word_definition(params.get("word", "")))
+        elif action == "switch_persona":
+            from engine.persona_manager import switch_persona
+            speak(switch_persona(params.get("target", command)))
+
         elif action == "explain_clipboard":
             clip_text = get_clipboard_text()
             speak(explain_clipboard_content(clip_text))
