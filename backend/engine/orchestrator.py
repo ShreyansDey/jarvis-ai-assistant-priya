@@ -198,6 +198,10 @@ def start_priya():
                         "next message", "next", "what else", "who else", "more messages", "more message", "check next",
                         "open whatsapp", "open then", "open it", "launch it", "have opened", "already opened",
                         "opened it", "i opened", "opened on desktop",
+                        # Persona switching bypass
+                        "switch to priyansh", "switch to priya", "change to priyansh", "change to priya",
+                        "switch to boy", "switch to girl", "change to boy", "change to girl",
+                        "boy version", "girl version", "priyansh mode", "priya mode", "priyansh", "priya",
                         # Named tactical protocols bypass
                         "protocol", "deep focus", "lockdown", "clean sweep", "veronica",
                         # Project Architect bypass
