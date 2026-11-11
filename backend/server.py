@@ -247,11 +247,14 @@ async def execute_command(req: CommandRequest):
     if is_sleep_cmd:
         _chat_session_active = False
         set_engine_awake(False)
+        from engine.persona_manager import get_active_persona_id, get_active_persona_name
         from engine.audio import speak
-        sleep_msg = "Going on standby. Call me if you need me, Boss!"
+        active_name = get_active_persona_name()
+        active_id = get_active_persona_id()
+        sleep_msg = f"Going on standby. Call me if you need me, Boss!"
         speak(sleep_msg)
-        broadcast_dialogue("priya", sleep_msg)
-        broadcast_state("idle", "Standing by. Say 'Hey Priya' to speak.")
+        broadcast_dialogue(active_id, sleep_msg)
+        broadcast_state("idle", f"Standing by. Say 'Hey {active_name}' to speak.")
         return {"status": "sleep", "reply": sleep_msg}
 
     # Typing directly in Web HUD is an intentional command — strip any wake word and execute!
@@ -261,9 +264,13 @@ async def execute_command(req: CommandRequest):
     else:
         _chat_session_active = True
         set_engine_awake(True)
+        from engine.persona_manager import get_active_greeting, get_active_persona_id
         from engine.audio import speak
-        speak("Hey! I'm listening. What's on your mind?")
-        return {"status": "awake"}
+        active_id = get_active_persona_id()
+        greeting = get_active_greeting()
+        speak(greeting)
+        broadcast_dialogue(active_id, greeting)
+        return {"status": "awake", "reply": greeting}
 
     _chat_session_active = True
     set_engine_awake(True)
