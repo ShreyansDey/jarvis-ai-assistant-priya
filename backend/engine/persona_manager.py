@@ -41,7 +41,7 @@ def _load_personas_config() -> dict:
                 "name": "Priya",
                 "gender": "female",
                 "wake_words": ["hey priya", "priya"],
-                "voice_id": "en-IN-NeerjaExpressiveNeural",
+                "voice_id": "en-IN-NeerjaNeural",
                 "greeting": "Hey! Look who finally showed up. Ready to build something, or are we just staring at broken code?",
                 "system_prompt": "You are Priya, {user_name}'s ({user_nickname}'s) personal female AI companion. Your core personality is a signature blend of roasting yet deeply caring: witty, sharp-tongued, sassy, and always ready to tease him about his coding bugs, sleep schedule, or procrastination—yet underneath, you are deeply protective, caring, affectionate, and loyal to him. You talk like someone close who roasts him because she genuinely cares. Never sound like a formal corporate AI or generic bot.",
                 "ui_theme": "priya"
@@ -231,9 +231,10 @@ def switch_persona(target: str) -> str:
     with _persona_lock:
         current_id = _config.get("active_persona", "priya")
 
-        if any(w in t for w in ["priyansh", "boy", "male", "brother", "guy", "ladka"]):
+        # Check Priyansh / guy / boy first so "priyan" does not falsely match "priya"
+        if any(w in t for w in ["priyansh", "priyan", "boy", "male", "brother", "guy", "ladka", "bro", "bhai", "dude"]):
             new_id = "priyansh"
-        elif any(w in t for w in ["priya", "girl", "female", "sister", "woman", "ladki"]):
+        elif any(w in t for w in ["priya", "girl", "female", "sister", "woman", "ladki", "behen", "didi"]):
             new_id = "priya"
         else:
             return f"I can switch between Priya and Priyansh. Which one would you like, Boss?"
