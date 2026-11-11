@@ -24,6 +24,15 @@ for p in (backend_dir, project_root):
     if p not in sys.path:
         sys.path.insert(0, p)
 
+# Bridge module identity so 'engine.*' and 'backend.engine.*' are identical across all threads
+import engine.persona_manager as _pm
+import engine.audio as _aud
+import engine.orchestrator as _orch
+
+sys.modules['backend.engine.persona_manager'] = _pm
+sys.modules['backend.engine.audio'] = _aud
+sys.modules['backend.engine.orchestrator'] = _orch
+
 from engine.commands import process_command
 from engine.mood import get_current_mood
 from engine.memory import recall_memories
