@@ -13,49 +13,22 @@
     <!-- Hero / Armored Suit Centerpiece Canvas -->
     <section class="hero">
         <div class="clip">
-            <div class="stagebox" role="img" aria-label="Armored suit portrait with glowing visor and chest reactor">
+            <div class="stagebox" role="img" aria-label="Animated Priyansh Armored Avatar">
 
                 <!-- Zoomer & Breather Wrapper -->
                 <div class="zoomer">
                     <div class="breather">
                         <img class="portrait" src="/assets/armor_suit.png" alt="Priyansh Armored Suit">
 
-                        <!-- Arc Lightning & Environmental Flares -->
-                        <div class="gl lt lt-1"></div>
-                        <div class="gl fl fl-1"></div>
-                        <div class="gl fl fl-2"></div>
-                        <div class="gl fl fl-3"></div>
-                        <div class="gl fl fl-4"></div>
-
-                        <!-- Visor Glowing Eyes -->
-                        <div class="gl eye eye-l"></div>
-                        <div class="gl eye eye-r"></div>
-
-                        <!-- Cybernetic Flare Spark Points -->
-                        <div class="gl sg sg-1"></div>
-                        <div class="gl sg sg-2"></div>
-                        <div class="gl sg sg-3"></div>
-                        <div class="gl sg sg-4"></div>
-
-                        <!-- Chest Arc Reactor Core -->
-                        <div class="gl rx rx-core"></div>
-
-                        <!-- Rotating HUD Reticles Around Reactor -->
-                        <div class="hud hud-reactor">
-                            <svg viewBox="0 0 200 200" aria-hidden="true">
-                                <g class="hr3"><circle cx="100" cy="100" r="96" fill="none" stroke="currentColor" stroke-opacity=".5" stroke-width="1.2" stroke-dasharray="3 9"></circle></g>
-                                <g class="hr1"><circle cx="100" cy="100" r="84" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-dasharray="120 40 60 40 90 70"></circle></g>
-                                <g class="hr2"><circle cx="100" cy="100" r="72" fill="none" stroke="currentColor" stroke-opacity=".6" stroke-width="5" stroke-dasharray="1.4 7"></circle></g>
-                            </svg>
-                        </div>
-
-                        <!-- Tactical Target Scanner -->
-                        <div class="scan scan-target"><i></i></div>
+                        <!-- Arc Reactor & Visor Glows -->
+                        <div class="hglow"></div>
+                        <div class="eg eg-left"></div>
+                        <div class="eg eg-right"></div>
                     </div>
                 </div>
 
-                <!-- Floating Atmospheric Fire Embers -->
-                <div class="fx" id="embers-container" aria-hidden="true"></div>
+                <!-- Floating Atmospheric Fireflies & Embers -->
+                <div class="fx" id="fireflies-container" aria-hidden="true"></div>
 
             </div>
             <div class="vig"></div>
@@ -74,7 +47,7 @@
                 </div>
             </div>
 
-            <!-- Mode Status Indicators (Assistant-controlled) -->
+            <!-- Mode Status Indicators (Priyansh-controlled, NOT clickable) -->
             <div class="header-modes">
                 <span class="modebtn on" data-mode-indicator="idle">IDLE</span>
                 <span class="modebtn" data-mode-indicator="listening">LISTENING</span>
@@ -133,7 +106,7 @@
     <!-- Side Dashboards (Left & Right) -->
     <div class="dash">
 
-        <!-- Left Column: Workstation & Core Systems -->
+        <!-- Left Column: System & Daemons -->
         <aside class="col-left">
 
             <!-- System Metrics Panel -->
@@ -161,7 +134,7 @@
 
                 <div class="metric-row">
                     <div class="metric-header">
-                        <span class="metric-name">Neural Sync and Rapport</span>
+                        <span class="metric-name">Neural Rapport</span>
                         <span id="aff-val" class="mono metric-val">50 / 100</span>
                     </div>
                     <div class="progress-track">
@@ -172,7 +145,7 @@
 
         </aside>
 
-        <!-- Right Column: Tactical State & Dialogue Stream -->
+        <!-- Right Column: Emotional State & Dialogue Stream -->
         <section class="col-right">
 
             <!-- Neural Dialogue Stream Panel -->
@@ -183,12 +156,12 @@
                 </div>
                 <div id="dialogue-feed" class="dialogue-feed">
                     <div class="voice-bubble-ai">
-                        Priyansh: Priyansh here, Boss. Standing by and locked in. Speak or type anytime.
+                        Priyansh: Yo Shreyans! Priyansh in the house. Systems locked in. Speak or type anytime.
                     </div>
                 </div>
             </div>
 
-            <!-- Cognitive & Tactical State -->
+            <!-- Cognitive & Emotional State -->
             <div class="panel panel-mood">
                 <div class="chat-header">
                     <span class="lbl">Tactical Disposition</span>
@@ -215,7 +188,6 @@
 
 </div>
 
-<script src="/app.js?v=2.6"></script>
+<script src="/app.js?v=2.7"></script>
 </body>
 </html>
-
