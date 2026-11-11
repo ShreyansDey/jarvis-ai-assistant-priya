@@ -115,6 +115,7 @@ def _get_emotional_vocal_style() -> tuple:
 
 async def _generate_speech(text: str, output_path: str):
     """Neural voice synthesis with emotional inflection."""
+    from engine.persona_manager import get_active_voice, get_active_persona_name
     rate, pitch = _get_emotional_vocal_style()
     active_voice = get_active_voice()
     speaker_name = get_active_persona_name()
@@ -135,6 +136,7 @@ def _synthesize_speech_sync(text: str, output_path: str):
             asyncio.run(_generate_speech(text, output_path))
         except Exception as e:
             # Fallback to standard neural voice matching active persona
+            from engine.persona_manager import get_active_persona_id
             rate, pitch = _get_emotional_vocal_style()
             fallback_voice = "en-IN-PrabhatNeural" if get_active_persona_id() == "priyansh" else "en-IN-NeerjaNeural"
             print(f"[Audio Synthesis Notice]: Primary synthesis failed ({e}). Attempting fallback with {fallback_voice}...", flush=True)
@@ -152,6 +154,7 @@ def speak(text: str):
     if not text or not text.strip():
         return
 
+    from engine.persona_manager import get_active_persona_name, get_active_persona_id
     speaker_name = get_active_persona_name()
     clean_text = (
         text.replace("\u2011", "-")
