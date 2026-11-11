@@ -43,7 +43,14 @@ document.addEventListener("DOMContentLoaded", () => {
 
         const bubble = document.createElement("div");
         bubble.className = sender === "user" ? "voice-bubble" : "voice-bubble-ai";
-        const speaker = sender === "user" ? "You" : currentPersonaName;
+        let speaker = "You";
+        if (sender === "priya") {
+            speaker = "Priya";
+        } else if (sender === "priyansh") {
+            speaker = "Priyansh";
+        } else if (sender !== "user") {
+            speaker = currentPersonaName;
+        }
         bubble.textContent = `${speaker}: ${clean}`;
         dialogueFeed.appendChild(bubble);
         dialogueFeed.scrollTop = dialogueFeed.scrollHeight;
