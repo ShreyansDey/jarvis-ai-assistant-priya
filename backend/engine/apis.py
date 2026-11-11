@@ -1,6 +1,7 @@
 import os
 import re
 import json
+import time
 import requests
 from dotenv import load_dotenv
 
@@ -10,6 +11,9 @@ GEMINI_API_KEY = os.getenv("GEMINI_API_KEY")
 GEMINI_MODEL = os.getenv("GEMINI_MODEL", "gemini-3-flash-preview")
 GROQ_API_KEY = os.getenv("GROQ_API_KEY")
 USER_NAME = os.getenv("USER_NAME", "Boss")
+
+# Fast failover cache for Gemini rate limiting (HTTP 429)
+_gemini_intent_429_until: float = 0.0
 
 
 def call_groq_llm(system_prompt: str, user_prompt: str, json_mode: bool = False, max_tokens: int = 300) -> str | None:
@@ -352,6 +356,7 @@ def dispatch_autonomous_intent(user_command: str) -> dict:
         "- 'check_messages': Inspect who the user messaged last, who messaged them last, recent chat summaries, or unread WhatsApp/Instagram messages (param: 'query').\n"
         "- 'send_email': Compose, draft, or send an email to someone via Gmail/mail client (param: 'command').\n"
         "- 'ask_chatgpt': Query or open ChatGPT on screen with a question, prompt, or task (param: 'prompt').\n"
+        "- 'switch_persona': Switch or change the active AI companion persona between Priya (female) and Priyansh (male / boy version) (param: 'target' e.g. 'priyansh' or 'priya').\n"
         "- 'weather': Check weather forecast for a city ONLY when user explicitly asks for weather/temperature/rain (param: 'city').\n"
         "- 'chat': General conversation, follow-up questions, facts, trivia, advice, banter, or questions without system actions.\n\n"
         "Return a JSON object conforming strictly to this schema:\n"
@@ -363,13 +368,9 @@ def dispatch_autonomous_intent(user_command: str) -> dict:
     )
 
     global _gemini_intent_429_until
-    if "time" not in globals():
-        import time as _t
-    else:
-        _t = time
 
-    # If recently rate-limited (429), failover to Groq immediately without burning 2-second timeout
-    if hasattr(dispatch_autonomous_intent, "_429_until") and _t.time() < dispatch_autonomous_intent._429_until:
+    # If recently rate-limited (429), failover to Groq immediately without burning timeout
+    if time.time() < _gemini_intent_429_until:
         groq_raw = call_groq_llm(instruction, f"User command: \"{user_command}\"", json_mode=True)
         if groq_raw:
             try:
@@ -386,7 +387,7 @@ def dispatch_autonomous_intent(user_command: str) -> dict:
         if response.status_code == 200:
             return json.loads(response.json()["candidates"][0]["content"]["parts"][0]["text"])
         elif response.status_code == 429:
-            dispatch_autonomous_intent._429_until = _t.time() + 60.0
+            _gemini_intent_429_until = time.time() + 60.0
             print("[Multi-Provider]: Gemini intent rate-limited (429). Fast failover to Groq...")
             groq_raw = call_groq_llm(instruction, f"User command: \"{user_command}\"", json_mode=True)
             if groq_raw:
