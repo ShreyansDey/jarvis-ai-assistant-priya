@@ -762,3 +762,201 @@ def search_files(query: str, search_root: str = None, max_results: int = 5) -> s
 
         return f"Error while searching for files: {e}"
 
+
+def get_brightness() -> int:
+    """Returns current display brightness percentage (0-100) via Windows WMI, or -1 if unavailable."""
+    try:
+        ps_cmd = "(Get-CimInstance -Namespace root/WMI -ClassName WmiMonitorBrightness | Select-Object -First 1).CurrentBrightness"
+        res = subprocess.run(["powershell", "-NoProfile", "-Command", ps_cmd], capture_output=True, text=True, timeout=5)
+        val = res.stdout.strip()
+        if val.isdigit():
+            return int(val)
+    except Exception:
+        pass
+    return -1
+
+
+def set_brightness(percent: int) -> str:
+    """Sets laptop display brightness (0-100%) via Windows WMI."""
+    percent = max(0, min(100, int(percent)))
+    try:
+        ps_cmd = f"(Get-CimInstance -Namespace root/WMI -ClassName WmiMonitorBrightnessMethods | Select-Object -First 1).WmiSetBrightness(1, {percent})"
+        res = subprocess.run(["powershell", "-NoProfile", "-Command", ps_cmd], capture_output=True, text=True, timeout=5)
+        if res.returncode == 0:
+            return f"Screen brightness set to {percent} percent, Boss."
+        return "I couldn't adjust the brightness on this display, Boss."
+    except Exception as e:
+        return f"Brightness control error: {e}"
+
+
+def adjust_brightness(delta: int) -> str:
+    """Increases or decreases display brightness by delta%."""
+    current = get_brightness()
+    if current < 0:
+        target = 75 if delta > 0 else 35
+    else:
+        target = max(0, min(100, current + delta))
+    return set_brightness(target)
+
+
+def get_power_plan() -> str:
+    """Returns the currently active Windows power plan name."""
+    try:
+        res = subprocess.run(["powercfg", "/getactivescheme"], capture_output=True, text=True, timeout=5)
+        out = res.stdout.strip()
+        if "(" in out and ")" in out:
+            name = out.split("(")[-1].rstrip(")").strip()
+            return f"Your workstation is currently running on the {name} power plan, Boss."
+        return "I couldn't determine the active power plan, Boss."
+    except Exception as e:
+        return f"Power plan query error: {e}"
+
+
+def set_power_plan(mode: str) -> str:
+    """Switches Windows power plan between High Performance, Balanced, and Power Saver."""
+    m = (mode or "").lower()
+    standard_guids = {
+        "balanced": ("Balanced", "381b4222-f694-41f0-9685-ff5bb260df2e"),
+        "performance": ("High performance", "8c5e7fda-e8bf-4a96-9a85-a6e23a8c635c"),
+        "saver": ("Power saver", "a1841308-3541-4fab-bc81-f71556f20b4a"),
+    }
+
+    if any(k in m for k in ["performance", "high", "max", "boost", "turbo", "gaming"]):
+        target_key = "performance"
+    elif any(k in m for k in ["saver", "battery", "eco", "low"]):
+        target_key = "saver"
+    else:
+        target_key = "balanced"
+
+    label, default_guid = standard_guids[target_key]
+    try:
+        # Check available schemes in case OEM uses custom GUIDs
+        list_res = subprocess.run(["powercfg", "/list"], capture_output=True, text=True, timeout=5)
+        chosen_guid = default_guid
+        for line in list_res.stdout.splitlines():
+            if label.lower() in line.lower() and ":" in line:
+                parts = line.split("GUID:")[-1].strip().split()
+                if parts:
+                    chosen_guid = parts[0].strip()
+                    break
+
+        res = subprocess.run(["powercfg", "/setactive", chosen_guid], capture_output=True, text=True, timeout=5)
+        if res.returncode == 0:
+            return f"Power plan switched to {label}, Boss."
+        return f"Couldn't switch to {label} — that plan may not be enabled on this hardware, Boss."
+    except Exception as e:
+        return f"Power plan switch error: {e}"
+
+
+def emergency_memory_flush() -> str:
+    """Safely trims unused working-set RAM across non-critical Windows processes."""
+    try:
+        import psutil
+        import ctypes
+
+        before = psutil.virtual_memory()
+        before_pct = int(before.percent)
+        before_avail_mb = before.available / (1024 * 1024)
+
+        kernel32 = ctypes.windll.kernel32
+        PROCESS_QUERY_INFORMATION = 0x0400
+        PROCESS_SET_QUOTA = 0x0100
+        protected = {"system", "system idle process", "registry", "smss.exe", "csrss.exe", "wininit.exe", "lsass.exe", "services.exe"}
+
+        trimmed = 0
+        heavy_procs = []
+        for proc in psutil.process_iter(["pid", "name", "memory_info"]):
+            try:
+                pname = (proc.info["name"] or "").lower()
+                pid = proc.info["pid"]
+                if pid <= 4 or pname in protected:
+                    continue
+                rss_mb = (proc.info["memory_info"].rss / (1024 * 1024)) if proc.info.get("memory_info") else 0
+                if rss_mb > 150:
+                    heavy_procs.append((rss_mb, proc.info["name"]))
+
+                handle = kernel32.OpenProcess(PROCESS_QUERY_INFORMATION | PROCESS_SET_QUOTA, False, pid)
+                if handle:
+                    try:
+                        if kernel32.SetProcessWorkingSetSize(handle, ctypes.c_size_t(-1), ctypes.c_size_t(-1)):
+                            trimmed += 1
+                    finally:
+                        kernel32.CloseHandle(handle)
+            except Exception:
+                continue
+
+        after = psutil.virtual_memory()
+        after_pct = int(after.percent)
+        freed_mb = max(0, int((after.available / (1024 * 1024)) - before_avail_mb))
+
+        heavy_procs.sort(reverse=True)
+        top_str = ", ".join(f"{name} ({int(mb)} MB)" for mb, name in heavy_procs[:3]) if heavy_procs else "none"
+
+        return (
+            f"Memory flush complete, Boss. Trimmed {trimmed} background processes; "
+            f"RAM went from {before_pct}% to {after_pct}% (freed ~{freed_mb} MB). "
+            f"Heaviest apps right now: {top_str}."
+        )
+    except Exception as e:
+        return f"Memory flush error: {e}"
+
+
+
+def execute_shell_command(raw_cmd: str, override: bool = False) -> str:
+    """B6: Host Guardian — Executes PowerShell commands safely, gating destructive ops behind D2 Override."""
+    import re
+    import time
+
+    clean = re.sub(
+        r"^(?:please\s+)?(?:run\s+terminal\s+command|run\s+powershell\s+command|run\s+powershell|execute\s+powershell|run\s+command|execute\s+command|execute\s+shell|powershell)\s+",
+        "",
+        (raw_cmd or "").strip(),
+        flags=re.IGNORECASE,
+    ).strip()
+
+    if not clean:
+        return "Which terminal command would you like me to execute, Boss?"
+
+    high_risk_patterns = [
+        r"\bdel\b", r"\brm\b", r"\brmdir\b", r"\bremove-item\b", r"\bformat\b",
+        r"\bshutdown\b", r"\brestart-computer\b", r"\btaskkill\b", r"\bstop-process\b",
+        r"\breg\b", r"\bnetsh\b", r"\bpip\s+install\b", r"\bnpm\s+install\b", r">>"
+    ]
+    is_risky = any(re.search(pat, clean, re.IGNORECASE) for pat in high_risk_patterns)
+
+    if is_risky and not override:
+        try:
+            import libraries.protocols as proto
+            proto._pending_protocol = {
+                "name": f"Shell: {clean}",
+                "fn": lambda c=clean: execute_shell_command(c, override=True),
+                "expires_at": time.time() + 30,
+            }
+        except Exception:
+            pass
+        return (
+            f"Host Guardian warning, Boss: '{clean}' is a high-risk command. "
+            "Say 'Override protocol' or 'I authorize it' within 30 seconds to proceed."
+        )
+
+    try:
+        res = subprocess.run(
+            ["powershell", "-NoProfile", "-Command", clean],
+            capture_output=True,
+            text=True,
+            timeout=15,
+        )
+        out = " ".join((res.stdout or "").strip().splitlines())
+        err = " ".join((res.stderr or "").strip().splitlines())
+        if len(out) > 250:
+            out = out[:250] + "..."
+        if len(err) > 250:
+            err = err[:250] + "..."
+
+        if res.returncode != 0:
+            return f"Command exited with code {res.returncode}. Error: {err or out or 'Unknown error'}"
+        return f"Command output: {out}" if out else "Command executed successfully with no output, Boss."
+    except subprocess.TimeoutExpired:
+        return "The terminal command timed out after 15 seconds, Boss."
+    except Exception as e:
+        return f"Shell execution error: {e}"
