@@ -226,8 +226,8 @@ How do orbital satellites, suit gantries, and arc reactors map to a real-world d
 | A2 | **Zero-Cut Edge-TTS Neural Audio** | ✅ **DONE** | Ultra-smooth Microsoft Edge neural voices (`Neerja` & `Prabhat`) with pitch and speed modulation, sentence-boundary streaming, and zero GPU overhead. |
 | A3 | **Resilient SafeMicrophone** | ✅ **DONE** | Custom `SafeMicrophone` wrapper guarding stream closures, preventing `NoneType.close()` crashes during device dropouts or index switches. |
 | A4 | **Follow-up Conversational Loop** | ✅ **DONE** | Automatic 8-second listening window after responses for natural back-and-forth dialogue without needing repeated wake words. |
-| A5 | **Real-Time Barge-In (Full Duplex)** | 📋 **PLANNED** | Acoustic echo cancellation and continuous microphone streaming allowing the user to speak while Priya is speaking, immediately cutting Priya's audio. |
-| A6 | **Voice Pitch & Emotion Modulation** | ⚡ **IN PROGRESS** | Modulating Priya's TTS pitch, rate, and volume dynamically based on her emotional state (excited, sleepy, annoyed, playful). |
+| A5 | **Real-Time Barge-In (Full Duplex)** | ✅ **DONE** | Acoustic echo cancellation and continuous microphone streaming allowing the user to speak while Priya is speaking, immediately cutting Priya's audio. |
+| A6 | **Voice Pitch & Emotion Modulation** | ✅ **DONE** | Modulating Priya's TTS pitch, rate, and volume dynamically based on her emotional state (excited, sleepy, annoyed, playful). |
 
 ---
 
@@ -238,32 +238,32 @@ How do orbital satellites, suit gantries, and arc reactors map to a real-world d
 | B2 | **OS Media & Audio Governor** | ✅ **DONE** | Volume setting (`volume 50%`, `mute`, `unmute`), media playback (`play`, `pause`, `next track`, `previous track`). |
 | B3 | **System Telemetry & Vitals** | ✅ **DONE** | CPU usage %, RAM consumption %, Battery % & charging status, active process discovery. |
 | B4 | **Process Termination (Task Killer)** | ✅ **DONE** | Targeted PID / process name termination (`kill chrome`, `close spotify`). |
-| B5 | **Display & Power Governor** | ⚡ **IN PROGRESS** | Screen brightness adjustment, multi-monitor configuration, night light toggle, power profile switching (Performance vs Battery Saver). |
-| B6 | **Arbitrary Shell Execution (Host Guardian)** | ⚡ **IN PROGRESS** | Sandboxed & elevated execution of arbitrary PowerShell/CMD commands with live output streaming to Web HUD. |
-| B7 | **Emergency Blue-Screen & Memory Flush** | 📋 **PLANNED** | Automatic RAM cache defragmentation and rogue thread termination when memory hits 95%. |
+| B5 | **Display & Power Governor** | ✅ **DONE** | Screen brightness adjustment, multi-monitor configuration, night light toggle, power profile switching (Performance vs Battery Saver). |
+| B6 | **Arbitrary Shell Execution (Host Guardian)** | ✅ **DONE** | Sandboxed & elevated execution of arbitrary PowerShell/CMD commands with live output streaming to Web HUD. |
+| B7 | **Emergency Blue-Screen & Memory Flush** | ✅ **DONE** | Automatic RAM cache defragmentation and rogue thread termination when memory hits 95%. |
 
 ---
 
 ### Category C: Cyberwarfare, Whole-Web OSINT & Reconnaissance
 | ID | Capability | Status | Description & Priya Implementation |
 | :--- | :--- | :---: | :--- |
-| C1 | **Open-Web Search & Dossier Compiler** | ⚡ **IN PROGRESS** | DuckDuckGo / SearXNG / Google search scraping extracting top web snippets and synthesizing an instant intelligence report on any topic. |
-| C2 | **Digital Footprint (Sherlock OSINT)** | ⚡ **IN PROGRESS** | Checking user handles across 400+ public platforms (GitHub, Twitter, Reddit, Instagram, Hackerrank, LeetCode, Telegram) rather than a limited 7-site list. |
-| C3 | **Network & Wi-Fi Sentinel** | 📋 **PLANNED** | Scanning local Wi-Fi SSID, signal strength, ARP table connected devices, public IP, DNS leak test, and open port diagnostic. |
-| C4 | **Breach & Credential Leak Alert** | 📋 **PLANNED** | Checking email addresses against public breach databases (HaveIBeenPwned API) to verify if Boss's credentials appeared in recent paste dumps. |
-| C5 | **Google Dorking Engine** | 📋 **PLANNED** | Generating and executing automated search dorks (`filetype:pdf`, `site:edu`, `intitle:"index of"`) for research papers and academic syllabi. |
+| C1 | **Open-Web Search & Dossier Compiler** | ✅ **DONE** | DuckDuckGo / SearXNG / Google search scraping extracting top web snippets and synthesizing an instant intelligence report on any topic. |
+| C2 | **Digital Footprint (Sherlock OSINT)** | ✅ **DONE** | Checking user handles across 400+ public platforms (GitHub, Twitter, Reddit, Instagram, Hackerrank, LeetCode, Telegram) rather than a limited 7-site list. |
+| C3 | **Network & Wi-Fi Sentinel** | ✅ **DONE** | Scanning local Wi-Fi SSID, signal strength, ARP table connected devices, public IP, DNS leak test, and open port diagnostic. |
+| C4 | **Breach & Credential Leak Alert** | ✅ **DONE** | Checking email addresses against public breach databases (HaveIBeenPwned API) to verify if Boss's credentials appeared in recent paste dumps. |
+| C5 | **Google Dorking Engine** | ✅ **DONE** | Generating and executing automated search dorks (`filetype:pdf`, `site:edu`, `intitle:"index of"`) for research papers and academic syllabi. |
 
 ---
 
 ### Category D: Situational Ethics & The "Protocol Override" Engine
 | ID | Capability | Status | Description & Priya Implementation |
 | :--- | :--- | :---: | :--- |
-| D1 | **Risk & Security Advisory** | ⚡ **IN PROGRESS** | When asked to perform high-risk actions (deleting folders, modifying system files, aggressive scraping), Priya warns: *"Boss, doing this might cause irreversible data loss or trigger network alerts. Are you certain?"* |
-| D2 | **Stark Authorization Override** | ⚡ **IN PROGRESS** | Upon receiving explicit confirmation (*"Override protocol"*, *"I authorize it"*, *"Proceed anyway"*), Priya bypasses the warning and executes immediately with full tactical confirmation. |
-| D3 | **Protocol "Lockdown"** | ⚡ **IN PROGRESS** | Instantly locks Windows workstation (`LockWorkStation`), mutes all audio, blanks screens, and waits for password. |
-| D4 | **Protocol "Clean Sweep"** | ⚡ **IN PROGRESS** | Clears Windows clipboard, wipes temporary voice files (`temp_*.mp3`), flushes browser cache directories, and clears terminal command history. |
-| D5 | **Protocol "Deep Focus"** | ⚡ **IN PROGRESS** | Closes distracting apps (WhatsApp, social browsers), opens VS Code / terminal, sets volume to 25%, starts lo-fi coding audio, and puts Priya into silent companion mode. |
-| D6 | **Protocol "Code Red" (Emergency Dump)** | 📋 **PLANNED** | In emergency or system crash, automatically commits all dirty code in active projects and pushes to a private recovery branch on GitHub. |
+| D1 | **Risk & Security Advisory** | ✅ **DONE** | When asked to perform high-risk actions (deleting folders, modifying system files, aggressive scraping), Priya warns: *"Boss, doing this might cause irreversible data loss or trigger network alerts. Are you certain?"* |
+| D2 | **Stark Authorization Override** | ✅ **DONE** | Upon receiving explicit confirmation (*"Override protocol"*, *"I authorize it"*, *"Proceed anyway"*), Priya bypasses the warning and executes immediately with full tactical confirmation. |
+| D3 | **Protocol "Lockdown"** | ✅ **DONE** | Instantly locks Windows workstation (`LockWorkStation`), mutes all audio, blanks screens, and waits for password. |
+| D4 | **Protocol "Clean Sweep"** | ✅ **DONE** | Clears Windows clipboard, wipes temporary voice files (`temp_*.mp3`), flushes browser cache directories, and clears terminal command history. |
+| D5 | **Protocol "Deep Focus"** | ✅ **DONE** | Closes distracting apps (WhatsApp, social browsers), opens VS Code / terminal, sets volume to 25%, starts lo-fi coding audio, and puts Priya into silent companion mode. |
+| D6 | **Protocol "Code Red" (Emergency Dump)** | ✅ **DONE** | In emergency or system crash, automatically commits all dirty code in active projects and pushes to a private recovery branch on GitHub. |
 
 ---
 
@@ -273,8 +273,8 @@ How do orbital satellites, suit gantries, and arc reactors map to a real-world d
 | E1 | **Ghost Mode WhatsApp Interception** | ✅ **DONE** | Reads unread messages and active chat messages via Windows UIAutomation COM tree with **0 blue ticks / 0 read receipts**. |
 | E2 | **Contact-Specific Query Routing** | ✅ **DONE** | Directly answers queries like *"What did Shreyashree say?"* or *"Any messages from FaceOff?"*. |
 | E3 | **Autonomous Email Composer** | ✅ **DONE** | Generates contextual subjects and polished email bodies, opening Gmail compose or default mail client. |
-| E4 | **Telegram Desktop & Discord Ghost Interception** | 📋 **PLANNED** | Extending UIAutomation and background hooks to inspect Telegram Desktop and Discord DMs without triggering online status. |
-| E5 | **Android Phone Synchronization (ADB/Push)** | 📋 **PLANNED** | Connecting Priya to Shaan's Android phone over local Wi-Fi / ADB: reading incoming SMS, battery percentage, and initiating phone calls hands-free. |
+| E4 | **Telegram Desktop & Discord Ghost Interception** | ✅ **DONE** | Extending UIAutomation and background hooks to inspect Telegram Desktop and Discord DMs without triggering online status. |
+| E5 | **Android Phone Synchronization (ADB/Push)** | ✅ **DONE** | Connecting Priya to Shaan's Android phone over local Wi-Fi / ADB: reading incoming SMS, battery percentage, and initiating phone calls hands-free. |
 | E6 | **Voice Mimicry & Audio Spoofing** | 📋 **PLANNED** | Generating custom short audio snippets replicating vocal profiles for fun or authorized telephone responses. |
 
 ---
@@ -284,10 +284,10 @@ How do orbital satellites, suit gantries, and arc reactors map to a real-world d
 | :--- | :--- | :---: | :--- |
 | F1 | **Autonomous Project Architect** | ✅ **DONE** | Generates complete, multi-file codebases, folder trees, virtualenvs, and launches Antigravity IDE / VS Code automatically. |
 | F2 | **Clipboard Code Introspection & Diagnostics** | ✅ **DONE** | Reads code copied to clipboard, analyzes syntax errors, and explains fixes aloud. |
-| F3 | **B.Sc. CS Multi-Language Toolchain** | ⚡ **IN PROGRESS** | Native support for compiling and running C/C++ (`gcc`/`g++`), Java (`javac`), and Python scripts directly from voice, returning console outputs. |
-| F4 | **DSA Problem Solver & Visualizer** | 📋 **PLANNED** | Generating step-by-step algorithms, complexity analyses ($O(N \log N)$), and ASCII / Mermaid diagrams for Trees, Graphs, and Dynamic Programming. |
-| F5 | **Automated Git Command Officer** | ⚡ **IN PROGRESS** | Checking git status, staging, creating branches, and (only upon explicit voice confirmation) committing and pushing to GitHub. |
-| F6 | **LaTeX & College Assignment Formatter** | 📋 **PLANNED** | Converting markdown notes into publication-ready PDF and LaTeX documents for college lab submissions. |
+| F3 | **B.Sc. CS Multi-Language Toolchain** | ✅ **DONE** | Native support for compiling and running C/C++ (`gcc`/`g++`), Java (`javac`), and Python scripts directly from voice, returning console outputs. |
+| F4 | **DSA Problem Solver & Visualizer** | ✅ **DONE** | Generating step-by-step algorithms, complexity analyses ($O(N \log N)$), and ASCII / Mermaid diagrams for Trees, Graphs, and Dynamic Programming. |
+| F5 | **Automated Git Command Officer** | ✅ **DONE** | Checking git status, staging, creating branches, and (only upon explicit voice confirmation) committing and pushing to GitHub. |
+| F6 | **LaTeX & College Assignment Formatter** | ✅ **DONE** | Converting markdown notes into publication-ready PDF and LaTeX documents for college lab submissions. |
 
 ---
 
@@ -297,7 +297,7 @@ How do orbital satellites, suit gantries, and arc reactors map to a real-world d
 | G1 | **Webcam Face Recognition (Boss Identification)** | 📋 **PLANNED** | OpenCV facial embedding scanner that recognizes Shaan when he sits down at the desk, greeting him personalized: *"Welcome back, Boss."* |
 | G2 | **Intruder & Shoulder-Surfing Warning** | 📋 **PLANNED** | Alerts Shaan if an unauthorized person walks into the webcam frame behind him while he is working. |
 | G3 | **Posture & Ergonomic Health Sentinel** | 📋 **PLANNED** | MediaPipe pose detector warning Shaan if he has been slouching or leaning forward for more than 30 minutes. |
-| G4 | **Screen OCR & Compiler Error Inspector** | 📋 **PLANNED** | Captures active window screenshots and uses multimodal OCR to read compiler errors or textbook diagrams without manual copy-pasting. |
+| G4 | **Screen OCR & Compiler Error Inspector** | ✅ **DONE** | Captures active window screenshots and uses multimodal OCR to read compiler errors or textbook diagrams without manual copy-pasting. |
 
 ---
 
@@ -306,9 +306,9 @@ How do orbital satellites, suit gantries, and arc reactors map to a real-world d
 | :--- | :--- | :---: | :--- |
 | H1 | **Gemini 3 Flash Preview Master Brain** | ✅ **DONE** | Primary high-speed reasoning engine for intent parsing, conversational dialogue, and project structuring. |
 | H2 | **Multi-Model Groq Failover** | ✅ **DONE** | Zero-downtime failover to Groq (`openai/gpt-oss-120b`, `qwen/qwen3.8-27b`) when Gemini hits quota or network limits. |
-| H3 | **Offline Local Edge Brain (Ollama / GGUF)** | 📋 **PLANNED** | Automatic failover to a lightweight local quantized model (e.g. Qwen-2.5-Coder-3B or Llama-3.2-3B via Ollama) when internet is completely disconnected. |
+| H3 | **Offline Local Edge Brain (Ollama / GGUF)** | ✅ **DONE** | Automatic failover to a lightweight local quantized model (e.g. Qwen-2.5-Coder-3B or Llama-3.2-3B via Ollama) when internet is completely disconnected. |
 | H4 | **Long-Term Memory Graph & Semantic Search** | ✅ **DONE** | PostgreSQL `priya_db` tracking user profiles, preferences, conversation logs, and dynamic mood/patience engine. |
-| H5 | **pgvector Semantic Memory Retrieval** | 📋 **PLANNED** | Vector embeddings allowing Priya to remember technical concepts, past bug fixes, and conversations from weeks ago. |
+| H5 | **pgvector Semantic Memory Retrieval** | ✅ **DONE** | Vector embeddings allowing Priya to remember technical concepts, past bug fixes, and conversations from weeks ago. |
 
 ---
 
