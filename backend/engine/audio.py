@@ -27,6 +27,7 @@ _speech_listeners = []
 _last_spoken_text = ""
 _is_speaking_flag = False
 _speech_muted = False
+_interrupt_event = threading.Event()
 
 
 def register_speech_listener(listener):
@@ -49,6 +50,19 @@ def get_last_spoken_text() -> str:
 def is_speaking() -> bool:
     """Returns True if assistant is currently playing speech through the speakers."""
     return _is_speaking_flag
+
+
+def stop_speaking():
+    """Immediately interrupts active TTS playback (Barge-In)."""
+    global _is_speaking_flag
+    _interrupt_event.set()
+    try:
+        if pygame.mixer.get_init() and pygame.mixer.music.get_busy():
+            pygame.mixer.music.stop()
+    except Exception:
+        pass
+    _is_speaking_flag = False
+    _notify_speech(False, "")
 
 
 def set_speech_muted(muted: bool):
@@ -93,22 +107,29 @@ def _get_emotional_vocal_style() -> tuple:
     """Dynamically calculates vocal rate and pitch based on active persona and emotional state."""
     try:
         from engine.persona_manager import get_active_persona_id
-        if get_active_persona_id() == "priyansh":
-            return "+2%", "-1Hz"
-
         from engine.mood import get_current_mood
+
+        persona_id = get_active_persona_id()
         mood_data = get_current_mood()
         mood = (mood_data.get("mood") or "caring").lower()
-        if mood == "playful":
-            return "+5%", "+5Hz"
-        elif mood == "flirty":
-            return "+1%", "+4Hz"
-        elif mood == "feisty_annoyed":
-            return "+8%", "-2Hz"
-        elif mood == "thoughtful" or mood == "focused":
-            return "-4%", "-2Hz"
-        else:  # caring / baseline
-            return "+1%", "+0Hz"
+
+        if persona_id == "priyansh":
+            priyansh_styles = {
+                "playful": ("+6%", "+1Hz"),
+                "feisty_annoyed": ("+7%", "-4Hz"),
+                "thoughtful": ("-3%", "-3Hz"),
+                "focused": ("-3%", "-3Hz"),
+            }
+            return priyansh_styles.get(mood, ("+2%", "-1Hz"))
+
+        priya_styles = {
+            "playful": ("+5%", "+5Hz"),
+            "flirty": ("+1%", "+4Hz"),
+            "feisty_annoyed": ("+8%", "-2Hz"),
+            "thoughtful": ("-4%", "-2Hz"),
+            "focused": ("-4%", "-2Hz"),
+        }
+        return priya_styles.get(mood, ("+1%", "+0Hz"))
     except Exception:
         return "+0%", "+0Hz"
 
@@ -175,12 +196,6 @@ def speak(text: str):
 
     # Immediately broadcast dialogue to Web HUD so text bubbles appear with zero lag
     _notify_speech(True, text)
-    try:
-        from engine.orchestrator import _notify_dialogue
-        from engine.persona_manager import get_active_persona_id
-        _notify_dialogue(get_active_persona_id(), text)
-    except Exception:
-        pass
 
     if _speech_muted:
         import time
@@ -189,7 +204,8 @@ def speak(text: str):
         return
 
     with _speech_lock:
-        # Engage speaking lock so mic recognizers halt before synthesis begins
+        # Engage speaking lock and clear any prior interrupt signal
+        _interrupt_event.clear()
         _is_speaking_flag = True
         temp_dir = tempfile.gettempdir()
         temp_audio = os.path.join(temp_dir, f"priya_{uuid.uuid4().hex[:8]}.mp3")
@@ -206,11 +222,13 @@ def speak(text: str):
                     pygame.mixer.init()
 
             pygame.mixer.music.load(temp_audio)
-            _notify_speech(True, text)
             pygame.mixer.music.play()
 
             while pygame.mixer.music.get_busy():
-                pygame.time.Clock().tick(20)
+                if _interrupt_event.is_set():
+                    pygame.mixer.music.stop()
+                    break
+                pygame.time.Clock().tick(30)
 
             pygame.mixer.music.unload()
             try:
