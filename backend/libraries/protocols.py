@@ -10,9 +10,14 @@ Provides rapid, multi-system orchestration macros:
 
 import os
 import sys
+import time
+import glob
+import tempfile
 import ctypes
 import subprocess
-from typing import Dict, Any
+from typing import Dict, Any, Optional
+
+_pending_protocol: Optional[Dict[str, Any]] = None
 
 
 def execute_deep_focus() -> str:
@@ -58,15 +63,29 @@ def execute_lockdown() -> str:
 
 def execute_clean_sweep() -> str:
     """Clears clipboard memory and purges temporary voice & scratch files."""
+    # 1. Clear Windows clipboard via built-in user32 (no pywin32 required)
     try:
-        import win32clipboard
-        win32clipboard.OpenClipboard()
-        win32clipboard.EmptyClipboard()
-        win32clipboard.CloseClipboard()
+        user32 = ctypes.windll.user32
+        if user32.OpenClipboard(0):
+            user32.EmptyClipboard()
+            user32.CloseClipboard()
     except Exception:
         pass
 
-    return "Protocol Clean Sweep complete, Boss. Clipboard memory cleared and temporary traces purged."
+    # 2. Purge temporary priya_*.mp3 audio files
+    purged_count = 0
+    try:
+        temp_dir = tempfile.gettempdir()
+        for f in glob.glob(os.path.join(temp_dir, "priya_*.mp3")):
+            try:
+                os.remove(f)
+                purged_count += 1
+            except OSError:
+                pass
+    except Exception:
+        pass
+
+    return f"Protocol Clean Sweep complete, Boss. Clipboard memory cleared and {purged_count} temporary audio traces purged."
 
 
 def execute_veronica() -> str:
@@ -96,18 +115,45 @@ def execute_veronica() -> str:
         return f"Veronica diagnostics notice: {e}"
 
 
-def execute_protocol(command: str) -> str:
-    """Master router for named tactical protocols."""
+def authorize_pending_protocol() -> str:
+    """D2: Stark Authorization Override — executes pending high-risk protocol if within 30s TTL."""
+    global _pending_protocol
+    if not _pending_protocol:
+        return "No pending protocol requires authorization right now, Boss."
+    if time.time() > _pending_protocol["expires_at"]:
+        _pending_protocol = None
+        return "Authorization window expired, Boss. Please re-issue the protocol command."
+
+    proto_fn = _pending_protocol["fn"]
+    _pending_protocol = None
+    return proto_fn()
+
+
+def execute_protocol(command: str, override: bool = False) -> str:
+    """Master router for named tactical protocols with D1 Risk Advisory & D2 Stark Override."""
+    global _pending_protocol
     cmd = (command or "").lower()
 
     if "deep focus" in cmd or "focus mode" in cmd or "study mode" in cmd or "code mode" in cmd:
+        if not override:
+            _pending_protocol = {"name": "Deep Focus", "fn": execute_deep_focus, "expires_at": time.time() + 30}
+            return "Boss, Protocol Deep Focus will terminate WhatsApp and Discord, open VS Code, and lower volume. Say 'Override protocol' or 'I authorize it' to proceed."
         return execute_deep_focus()
     elif "lockdown" in cmd or "red alert" in cmd or "secure system" in cmd:
+        if not override:
+            _pending_protocol = {"name": "Lockdown", "fn": execute_lockdown, "expires_at": time.time() + 30}
+            return "Boss, Protocol Lockdown will mute all audio and immediately lock your Windows workstation. Say 'Override protocol' or 'I authorize it' to proceed."
         return execute_lockdown()
     elif "clean sweep" in cmd or "purge traces" in cmd or "clear traces" in cmd:
+        if not override:
+            _pending_protocol = {"name": "Clean Sweep", "fn": execute_clean_sweep, "expires_at": time.time() + 30}
+            return "Boss, Protocol Clean Sweep will wipe your clipboard and purge temporary audio files. Say 'Override protocol' or 'I authorize it' to proceed."
         return execute_clean_sweep()
     elif "veronica" in cmd or "emergency scan" in cmd or "system status protocol" in cmd:
         return execute_veronica()
+    elif "code red" in cmd or "emergency dump" in cmd:
+        from libraries.git_officer import execute_code_red
+        return execute_code_red(override=override)
     elif "standby" in cmd or "rest mode" in cmd:
         from engine.system import minimize_all_windows
         from libraries.media_control import stop_media
@@ -117,3 +163,42 @@ def execute_protocol(command: str) -> str:
 
     return "Protocol not recognized, Boss. Available protocols: Deep Focus, Lockdown, Clean Sweep, Veronica, and Standby."
 
+
+
+def execute_routine(query: str) -> str:
+    """Executes multi-step JARVIS routines (Morning, Coding, or Night)."""
+    q = (query or "").lower()
+
+    if "morning" in q:
+        from engine.system import get_battery_status
+        from libraries.network_sentinel import run_network_sentinel
+        from libraries.git_officer import get_git_status
+
+        parts = [
+            "Good morning, Boss! Here is your system briefing.",
+            get_battery_status(),
+            run_network_sentinel("wifi"),
+            get_git_status(),
+        ]
+        return " ".join(parts)
+
+    if any(k in q for k in ["coding", "dev", "work"]):
+        from engine.system import set_power_plan, emergency_memory_flush, launch_application
+        from libraries.git_officer import get_git_status
+
+        p1 = set_power_plan("performance")
+        p2 = emergency_memory_flush()
+        p3 = get_git_status()
+        try:
+            launch_application("code")
+        except Exception:
+            pass
+        return f"Coding routine engaged, Boss. {p1} {p2} {p3} VS Code launched."
+
+    if any(k in q for k in ["night", "bedtime", "sleep routine"]):
+        from engine.system import set_power_plan
+        p1 = set_power_plan("saver")
+        p2 = execute_clean_sweep()
+        return f"Night routine complete, Boss. {p1} {p2}"
+
+    return "Available routines: Morning Routine, Coding Routine, and Night Routine, Boss."
