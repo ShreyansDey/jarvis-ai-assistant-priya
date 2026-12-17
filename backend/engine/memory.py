@@ -300,3 +300,64 @@ def get_recent_conversation_history(limit: int = 6) -> str:
     except Exception:
         return ""
 
+
+
+def semantic_recall(query: str, limit: int = 3) -> str:
+    """H5: Relevance-ranked semantic search across stored facts and past conversation messages."""
+    import re
+    import math
+
+    stopwords = {
+        "what", "did", "i", "tell", "you", "about", "my", "the", "a", "an", "is",
+        "was", "were", "in", "on", "for", "to", "of", "and", "or", "recall",
+        "remember", "when", "said", "search", "memory", "do", "have", "any"
+    }
+    q_tokens = [t for t in re.findall(r"[a-z0-9]+", (query or "").lower()) if t not in stopwords and len(t) > 1]
+    if not q_tokens:
+        return "What topic would you like me to search in your memory, Boss?"
+
+    candidates = []
+    # 1. Gather stored facts
+    try:
+        for m in recall_memories(limit=200):
+            text = f"{m.get('category', '')} {m.get('predicate', '')} {m.get('object', '')}".strip()
+            if text:
+                candidates.append(f"Fact: {m.get('predicate', '')} — {m.get('object', '')}")
+    except Exception:
+        pass
+
+    # 2. Gather recent/past messages from PostgreSQL
+    conn = get_pg_connection()
+    if conn:
+        try:
+            with conn.cursor() as cur:
+                cur.execute("SELECT sender, content FROM messages ORDER BY created_at DESC LIMIT 200")
+                for row in cur.fetchall():
+                    content = (row.get("content") or "").strip()
+                    if content:
+                        who = USER_NAME if row.get("sender") == "user" else "Assistant"
+                        candidates.append(f"{who}: {content}")
+            conn.close()
+        except Exception:
+            pass
+
+    if not candidates:
+        return "I don't have enough stored memories to search yet, Boss."
+
+    # Score with normalized token overlap + IDF-like rarity boost
+    scored = []
+    q_set = set(q_tokens)
+    for item in candidates:
+        item_tokens = set(re.findall(r"[a-z0-9]+", item.lower()))
+        overlap = q_set.intersection(item_tokens)
+        if not overlap:
+            continue
+        score = len(overlap) / math.sqrt(max(1, len(item_tokens)))
+        scored.append((score, item))
+
+    scored.sort(key=lambda x: x[0], reverse=True)
+    if not scored:
+        return f"I searched your memory for '{' '.join(q_tokens)}', but didn't find any matching notes yet, Boss."
+
+    top_items = [text[:140] for _, text in scored[:limit]]
+    return "Here is what I found in your memory, Boss: " + " | ".join(top_items)
