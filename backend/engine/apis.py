@@ -16,6 +16,44 @@ USER_NAME = os.getenv("USER_NAME", "Boss")
 _gemini_intent_429_until: float = 0.0
 
 
+def call_ollama_llm(system_prompt: str, user_prompt: str, json_mode: bool = False) -> str | None:
+    """Tier-3 Offline Local Edge Brain failover via local Ollama (localhost:11434)."""
+    base_url = os.getenv("OLLAMA_BASE_URL", "http://localhost:11434").rstrip("/")
+    model_name = os.getenv("OLLAMA_MODEL", "").strip()
+
+    try:
+        if not model_name:
+            tags_res = requests.get(f"{base_url}/api/tags", timeout=1.5)
+            if tags_res.status_code != 200:
+                return None
+            models = tags_res.json().get("models", [])
+            if not models:
+                return None
+            model_name = models[0].get("name")
+            if not model_name:
+                return None
+
+        print(f"[Multi-Provider]: Cloud LLMs unavailable. Failing over to Local Ollama ({model_name})...", flush=True)
+        payload = {
+            "model": model_name,
+            "messages": [
+                {"role": "system", "content": system_prompt},
+                {"role": "user", "content": user_prompt},
+            ],
+            "stream": False,
+        }
+        if json_mode:
+            payload["format"] = "json"
+
+        res = requests.post(f"{base_url}/api/chat", json=payload, timeout=20)
+        if res.status_code == 200:
+            content = res.json().get("message", {}).get("content", "").strip()
+            return content or None
+    except Exception:
+        return None
+    return None
+
+
 def call_groq_llm(system_prompt: str, user_prompt: str, json_mode: bool = False, max_tokens: int = 300) -> str | None:
     """Fallback LLM provider using Groq Cloud API (openai/gpt-oss-120b with qwen3.8-27b fallback).
     Provides ultra-fast (~500 tokens/sec) failover with zero cost."""
@@ -58,7 +96,8 @@ def call_groq_llm(system_prompt: str, user_prompt: str, json_mode: bool = False,
         except Exception as e:
             print(f"[Multi-Provider / Groq ({model_name})] Connection error: {e}")
 
-    return None
+    # Tier-3 Failover: Try local Ollama offline brain if cloud providers fail
+    return call_ollama_llm(system_prompt, user_prompt, json_mode=json_mode)
 
 
 from libraries.weather import get_weather
@@ -332,6 +371,8 @@ def dispatch_autonomous_intent(user_command: str) -> dict:
         "SUPPORTED SYSTEM ACTIONS:\n"
 
         "- 'explain_clipboard': Explain, debug, or summarize the code, error, or text currently copied to clipboard.\n"
+        "- 'clipboard_history': Show recent clipboard history or restore/search an earlier copied item (param: 'query').\n"
+        "- 'set_timer': Set a countdown timer or reminder, list active timers, or cancel timers (param: 'query').\n"
         "- 'media_play_pause': Pause, resume, or toggle music or video playback.\n"
         "- 'media_next': Skip to the next song or track.\n"
         "- 'media_prev': Go back to the previous song or track.\n"
@@ -344,15 +385,33 @@ def dispatch_autonomous_intent(user_command: str) -> dict:
         "- 'kill_process': Close or terminate a specific process (param: 'process_name').\n"
         "- 'search_files': Search for files or code across drives (param: 'query').\n"
         "- 'take_screenshot': Capture desktop screenshot.\n"
+        "- 'inspect_screen': Capture the current screen and analyze compiler errors, stack traces, or on-screen content via vision (param: 'query').\n"
         "- 'lock_pc': Lock the workstation.\n"
         "- 'set_volume': Adjust master volume percentage (param: 'percent' 0-100).\n"
+        "- 'set_brightness': Adjust screen display brightness percentage (param: 'percent' 0-100).\n"
+        "- 'set_power_plan': Switch Windows power profile (param: 'mode': 'performance', 'balanced', or 'saver').\n"
+        "- 'flush_memory': Safely trim unused RAM working sets and free up memory.\n"
+        "- 'run_shell': Execute a Windows PowerShell/terminal command safely via Host Guardian (param: 'command').\n"
+        "- 'run_routine': Execute a multi-step routine macro ('morning', 'coding', or 'night') (param: 'query').\n"
+        "- 'activity_summary': Summarize session focus and time spent in active applications (param: 'query').\n"
+        "- 'search_memory': Search stored facts and past conversation history by topic/meaning (param: 'query').\n"
+        "- 'mcp_tool': List configured MCP servers/tools or invoke an external MCP tool (params: 'server', 'tool', 'arguments').\n"
+        "- 'android_sync': Check connected Android phone battery, notifications, or dial a number via ADB (param: 'query').\n"
         "- 'get_battery': Check battery status and charging.\n"
         "- 'get_system_perf': Check CPU and RAM utilization.\n"
         "- 'create_project': User wants to build, code, or create a project/app/script (param: 'request').\n"
         "- 'diagnose_code': Identify, analyze, explain, or debug errors/bugs in code, terminal output, or database queries (param: 'code_or_query').\n"
         "- 'fix_code': Automatically repair and fix an error or bug in the active editor file or clipboard (param: 'code_or_query').\n"
+        "- 'run_code_file': Compile and run a .c, .cpp, .java, or .py source file and return its output (param: 'file').\n"
+        "- 'git_command': Check git status, recent commit log, create a branch, or gated commit/push (param: 'query').\n"
+        "- 'solve_dsa': Explain, analyze Big-O complexity, and visualize a Data Structure or Algorithm (param: 'query').\n"
+        "- 'format_latex': Generate a formatted LaTeX (.tex / PDF) college assignment or lab report in Downloads (param: 'query').\n"
         "- 'revert_code': Revert, undo, or rollback the most recent file modification made by Priya.\n"
         "- 'osint_scan': Scan the internet, find where user info/data is published or exposed online, or perform an OSINT digital footprint audit (param: 'target').\n"
+        "- 'check_email_breach': Check whether an email address has been exposed in public data breaches (param: 'email').\n"
+        "- 'web_research': Search the live web for a topic, summarize findings, or compile a dossier (param: 'query').\n"
+        "- 'google_dork': Generate and run targeted Google search dorks (filetype:pdf, site:edu, etc.) for papers/syllabi/notes (param: 'query').\n"
+        "- 'network_scan': Check Wi-Fi SSID, signal strength, local/public IP, connected LAN devices, or open local ports (param: 'query').\n"
         "- 'check_messages': Inspect who the user messaged last, who messaged them last, recent chat summaries, or unread WhatsApp/Instagram messages (param: 'query').\n"
         "- 'send_email': Compose, draft, or send an email to someone via Gmail/mail client (param: 'command').\n"
         "- 'ask_chatgpt': Query or open ChatGPT on screen with a question, prompt, or task (param: 'prompt').\n"
@@ -477,6 +536,7 @@ def humanize_program_output(project_name: str, stdout: str) -> dict:
     if not cleaned_stdout:
         return default_result
 
+
     if not GEMINI_API_KEY:
         lines = [line.strip() for line in cleaned_stdout.split("\n") if line.strip()]
         has_options = any(re.match(r"^\d+[\.\)]", l) for l in lines)
@@ -534,6 +594,7 @@ def humanize_program_output(project_name: str, stdout: str) -> dict:
     return default_result
 
 
+
 def extract_user_input_for_cli(user_text: str, options_context: str = "") -> str:
     """Extracts the intended CLI input (e.g. '1', '100', 'Celsius') from user's spoken words."""
     user_lower = user_text.lower().strip()
@@ -584,6 +645,7 @@ def generate_initial_project_intro(project_name: str, main_code: str) -> dict:
     if not main_code:
         return default_result
 
+
     has_input = "input(" in main_code
 
     if not GEMINI_API_KEY:
@@ -593,6 +655,7 @@ def generate_initial_project_intro(project_name: str, main_code: str) -> dict:
                 "is_interactive": True
             }
         return default_result
+
 
     url = f"https://generativelanguage.googleapis.com/v1beta/models/{GEMINI_MODEL}:generateContent?key={GEMINI_API_KEY}"
     instruction = (
@@ -631,6 +694,7 @@ def generate_initial_project_intro(project_name: str, main_code: str) -> dict:
     return default_result
 
 
+
 def dispatch_interactive_dialogue(project_name: str, main_code: str, staged_inputs: list, user_utterance: str) -> dict:
     """Intelligently understands what the user wants during project testing:
     - If user asks a question (e.g. 'what are the options?', 'what is armstrong?'), Priya answers directly without running code.
@@ -659,6 +723,7 @@ def dispatch_interactive_dialogue(project_name: str, main_code: str, staged_inpu
                 "speech": ""
             }
         return default_result
+
 
     url = f"https://generativelanguage.googleapis.com/v1beta/models/{GEMINI_MODEL}:generateContent?key={GEMINI_API_KEY}"
     instruction = (
@@ -706,3 +771,53 @@ def dispatch_interactive_dialogue(project_name: str, main_code: str, staged_inpu
 
 
 
+
+
+
+def analyze_screen_with_gemini(user_query: str = "") -> str:
+    """G4: Captures the active screen in-memory and analyzes errors/content via Gemini Vision."""
+    if not GEMINI_API_KEY:
+        return "Gemini API key is missing, so I cannot run visual screen inspection right now, Boss."
+
+    try:
+        import io
+        import base64
+        from PIL import ImageGrab
+
+        img = ImageGrab.grab()
+        if img.width > 1600:
+            ratio = 1600.0 / img.width
+            img = img.resize((1600, int(img.height * ratio)))
+        if img.mode != "RGB":
+            img = img.convert("RGB")
+
+        buf = io.BytesIO()
+        img.save(buf, format="JPEG", quality=75)
+        b64_img = base64.b64encode(buf.getvalue()).decode("utf-8")
+
+        url = f"https://generativelanguage.googleapis.com/v1beta/models/{GEMINI_MODEL}:generateContent?key={GEMINI_API_KEY}"
+        prompt = (
+            f"You are looking at the user's computer screen. User request: '{user_query or 'Inspect my screen'}'. "
+            "If there is a compiler error, stack trace, or bug visible, state the exact error and how to fix it. "
+            "Otherwise, summarize what is on screen. Keep your response to 2-3 crisp spoken sentences with NO markdown or asterisks."
+        )
+        payload = {
+            "contents": [{
+                "parts": [
+                    {"text": prompt},
+                    {"inline_data": {"mime_type": "image/jpeg", "data": b64_img}},
+                ]
+            }]
+        }
+        res = requests.post(url, json=payload, timeout=15)
+        if res.status_code == 200:
+            candidates = res.json().get("candidates", [])
+            if candidates:
+                text = candidates[0]["content"]["parts"][0].get("text", "").strip()
+                if text:
+                    return text
+        if res.status_code == 429:
+            return "Gemini Vision quota is temporarily rate-limited, Boss. Try again in a few seconds."
+        return f"Screen inspection returned status {res.status_code}, Boss."
+    except Exception as e:
+        return f"Screen inspection error: {e}"
