@@ -77,10 +77,22 @@ AI_assistant/
 │   │   ├── revert_manager.py  # Atomic snapshot & rollback engine (.priya_undo)
 │   │   └── system.py          # Windows OS automation & process supervision
 │   ├── libraries/             # Specialized capabilities
+│   │   ├── activity_tracker.py# Privacy-safe foreground app & focus timeline
+│   │   ├── android_bridge.py  # Android USB/Wi-Fi ADB battery, notifications & dialer
+│   │   ├── clipboard.py       # Windows clipboard reader/writer & 20-item history
+│   │   ├── code_runner.py     # Multi-language C/C++/Java/Python runner
+│   │   ├── dsa_helper.py      # DSA solver, visualizer & LaTeX formatter
 │   │   ├── ghost_notifications.py # WhatsApp & Instagram Ghost Mode reader
-│   │   ├── osint.py           # Digital footprint sentinel
+│   │   ├── git_officer.py     # Automated Git status, branch & gated commit helper
+│   │   ├── hotkey_listener.py # System-wide Ctrl+Shift+Space quick-summon hotkey
+│   │   ├── mcp_bridge.py      # Stdio JSON-RPC 2.0 MCP tool bridge
 │   │   ├── media_control.py   # Media playback & YouTube audio streaming
-│   │   └── sitelibrary.py     # Desktop application & site registries
+│   │   ├── network_sentinel.py# Wi-Fi, IP, ARP & local port diagnostics
+│   │   ├── osint.py           # Digital footprint & email breach sentinel
+│   │   ├── protocols.py       # Tactical protocols & Stark Authorization Override
+│   │   ├── sitelibrary.py     # Desktop application & site registries
+│   │   ├── timers.py          # Voice-activated countdown timers & reminders
+│   │   └── web_research.py    # Open-web search, dossier compiler & Google dorks
 │   ├── migrations/            # PostgreSQL database schemas
 │   │   ├── 001_initial_schema.sql
 │   │   └── 002_mood_tracker.sql
