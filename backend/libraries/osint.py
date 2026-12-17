@@ -16,12 +16,30 @@ from concurrent.futures import ThreadPoolExecutor, as_completed
 
 PLATFORMS = [
     {"name": "GitHub", "url": "https://github.com/{}", "check_url": "https://api.github.com/users/{}"},
+    {"name": "GitLab", "url": "https://gitlab.com/{}", "check_url": "https://gitlab.com/api/v4/users?username={}"},
+    {"name": "Bitbucket", "url": "https://bitbucket.org/{}", "check_url": "https://api.bitbucket.org/2.0/users/{}"},
     {"name": "LeetCode", "url": "https://leetcode.com/{}", "check_url": "https://leetcode.com/{}/"},
     {"name": "CodeChef", "url": "https://www.codechef.com/users/{}", "check_url": "https://www.codechef.com/users/{}"},
+    {"name": "Codeforces", "url": "https://codeforces.com/profile/{}", "check_url": "https://codeforces.com/api/user.info?handles={}"},
+    {"name": "HackerRank", "url": "https://www.hackerrank.com/{}", "check_url": "https://www.hackerrank.com/rest/hackers/{}"},
+    {"name": "GeeksforGeeks", "url": "https://www.geeksforgeeks.org/user/{}", "check_url": "https://www.geeksforgeeks.org/user/{}/"},
+    {"name": "Kaggle", "url": "https://www.kaggle.com/{}", "check_url": "https://www.kaggle.com/{}"},
+    {"name": "HuggingFace", "url": "https://huggingface.co/{}", "check_url": "https://huggingface.co/api/users/{}/overview"},
+    {"name": "PyPI", "url": "https://pypi.org/user/{}", "check_url": "https://pypi.org/user/{}/"},
+    {"name": "npm", "url": "https://www.npmjs.com/~{}", "check_url": "https://www.npmjs.com/~{}"},
+    {"name": "DockerHub", "url": "https://hub.docker.com/u/{}", "check_url": "https://hub.docker.com/v2/users/{}/"},
+    {"name": "Replit", "url": "https://replit.com/@{}", "check_url": "https://replit.com/@{}"},
     {"name": "Dev.to", "url": "https://dev.to/{}", "check_url": "https://dev.to/{}"},
+    {"name": "Hashnode", "url": "https://hashnode.com/@{}", "check_url": "https://hashnode.com/@{}"},
+    {"name": "Medium", "url": "https://medium.com/@{}", "check_url": "https://medium.com/@{}"},
     {"name": "Gravatar", "url": "https://gravatar.com/{}", "check_url": "https://en.gravatar.com/{}.json"},
     {"name": "Reddit", "url": "https://www.reddit.com/user/{}", "check_url": "https://www.reddit.com/user/{}/about.json"},
-    {"name": "HackerRank", "url": "https://www.hackerrank.com/{}", "check_url": "https://www.hackerrank.com/rest/hackers/{}"},
+    {"name": "Keybase", "url": "https://keybase.io/{}", "check_url": "https://keybase.io/{}"},
+    {"name": "TryHackMe", "url": "https://tryhackme.com/p/{}", "check_url": "https://tryhackme.com/p/{}"},
+    {"name": "Pastebin", "url": "https://pastebin.com/u/{}", "check_url": "https://pastebin.com/u/{}"},
+    {"name": "Telegram", "url": "https://t.me/{}", "check_url": "https://t.me/{}"},
+    {"name": "Twitch", "url": "https://www.twitch.tv/{}", "check_url": "https://www.twitch.tv/{}"},
+    {"name": "Pinterest", "url": "https://www.pinterest.com/{}", "check_url": "https://www.pinterest.com/{}/"},
 ]
 
 HEADERS = {
@@ -53,7 +71,7 @@ def scan_username_footprint(username: str) -> List[dict]:
     """Scans developer and social platforms concurrently for a public username."""
     clean_user = username.strip().replace(" ", "")
     found = []
-    with ThreadPoolExecutor(max_workers=6) as executor:
+    with ThreadPoolExecutor(max_workers=12) as executor:
         futures = [executor.submit(_check_single_platform, p, clean_user) for p in PLATFORMS]
         for f in as_completed(futures):
             res = f.result()
@@ -211,3 +229,39 @@ def format_osint_speech_summary(audit: dict) -> str:
 
     sections.append(f"Overall digital exposure risk level is {risk}.")
     return " ".join(sections)
+
+
+def check_email_breach(query_or_email: str) -> str:
+    """C4: Checks an email address against public data-breach records (XposedOrNot API)."""
+    import re
+    import json
+    import urllib.request
+    import urllib.error
+    import urllib.parse
+
+    match = re.search(r"([a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,})", query_or_email or "")
+    if not match:
+        return "Please tell me the email address you want me to check for data breaches, Boss."
+
+    email = match.group(1).strip().lower()
+    url = f"https://api.xposedornot.com/v1/check-email/{urllib.parse.quote(email)}"
+
+    try:
+        req = urllib.request.Request(url, headers={"User-Agent": "Priya-Sentinel/1.0"})
+        with urllib.request.urlopen(req, timeout=6) as resp:
+            data = json.loads(resp.read().decode("utf-8", errors="ignore"))
+            breaches_nested = data.get("breaches") or []
+            breaches = breaches_nested[0] if (breaches_nested and isinstance(breaches_nested[0], list)) else breaches_nested
+            if not breaches:
+                return f"Good news, Boss! No public data breaches were found for {email}."
+            sample = ", ".join(str(b) for b in breaches[:4])
+            return (
+                f"Security alert, Boss! {email} appeared in {len(breaches)} known data breaches, "
+                f"including {sample}. I recommend changing your password and enabling two-factor authentication."
+            )
+    except urllib.error.HTTPError as e:
+        if e.code == 404:
+            return f"Good news, Boss! No public data breaches were found for {email}."
+        return f"Breach check service returned status {e.code} for {email}, Boss."
+    except Exception:
+        return f"I couldn't reach the breach check service for {email} right now, Boss."
