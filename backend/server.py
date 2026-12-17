@@ -389,14 +389,18 @@ async def websocket_endpoint(websocket: WebSocket):
                     print(f"\n[Web HUD]: Mic button clicked — waking {active_name} up.", flush=True)
                     _chat_session_active = True
                     from engine.orchestrator import set_engine_awake
-                    from engine.audio import speak
+                    from engine.audio import speak, is_speaking, stop_speaking
+                    if is_speaking():
+                        stop_speaking()
                     set_engine_awake(True)
                     speak(get_active_greeting())
 
                 elif msg.get("type") == "user_command":
                     cmd = msg.get("command", "").strip()
                     mute = bool(msg.get("mute_speech", False))
-                    from engine.audio import set_speech_muted
+                    from engine.audio import set_speech_muted, is_speaking, stop_speaking
+                    if is_speaking():
+                        stop_speaking()
                     set_speech_muted(mute)
                     if cmd:
                         print(f"\n[Web HUD / You]: {cmd}", flush=True)
